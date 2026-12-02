@@ -348,7 +348,7 @@ def regle_wild_card(data, h, annee):
     if len(desc) > 180:
         desc = desc[:180].rsplit(" ", 1)[0] + "…"
     return {"id": f"{data['id']}_fait_etabli", "gravite": "a_relire", "termes": termes_wild_card(h),
-            "message": (f"Wild card de {annee} : {nom} est un fait établi du monde depuis {annee}"
+            "message": (f"Wild card de {annee} : « {nom} » est un fait établi du monde depuis {annee}"   # U4s
                         + (f" ({desc})" if desc else "") + f". Le nier ou le présenter comme hypothétique "
                         f"après {annee} est faux ; avant {annee}, personne ne peut le connaître.")}
 

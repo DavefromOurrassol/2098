@@ -186,6 +186,9 @@ RÈGLES :
 - "contraintes" : 0 à 4 phrases, chacune reprenant un fait ÉCRIT dans l'idée (chiffre, date,
   point d'arrivée), presque mot pour mot. Jamais un fait ajouté, ni tiré de ta description :
   la lecture des conséquences les traitera comme imposés par l'auteur. Dans le doute, aucune.
+  Une contrainte vaut dans TOUS les scénarios de l'hypothèse : n'y nomme jamais un scénario
+  (ni dans "nom" ni dans "description") ; un écart entre scénarios passe par "delta_level"
+  ou "polarite" par scénario.
 - "justification" : 2 phrases au plus (choix du mode, des forces).
 
 Réponds UNIQUEMENT en JSON valide, sans texte autour :
@@ -776,6 +779,43 @@ def controle_acteurs_propres(h, _noms=None):
     return msgs
 
 
+# ---------------------------------------------------------------------------
+# U4s (2 déc 2026) : un scénario nommé dans le texte imposé de l'hypothèse
+# ---------------------------------------------------------------------------
+
+def controle_scenarios_nommes_u4s(h):
+    """U4s : erreurs pour chaque nom de scénario cité dans le nom, la description ou une
+    contrainte. Ces textes sont imposés dans TOUS les scénarios de l'hypothèse : un
+    scénario nommé y fuit dans les autres mondes (lecture IA, injection, règles de lore)."""
+    h = h or {}
+    contraintes = h.get("contraintes") or []
+    if isinstance(contraintes, str):
+        contraintes = [contraintes]
+    champs = [("nom", h.get("nom")), ("description", h.get("description"))]
+    champs += [(f"contrainte {i}", c) for i, c in enumerate(contraintes, 1)]
+    msgs = []
+    for libelle, texte in champs:
+        t = str(texte or "").lower()
+        if not t:
+            continue
+        cites = []
+        for s in se.SCENARIOS:
+            if "_" in s:   # new_sustainability, ou « new sustainability »
+                trouve = (re.search(r"(?<![a-z0-9_])" + re.escape(s) + r"(?![a-z0-9_])", t)
+                          or re.search(r"(?<![a-z0-9])" + re.escape(s.replace("_", " ")) + r"(?![a-z0-9])", t))
+            else:          # breakdown, reference : aussi des mots anglais -> seulement entre
+                           # parenthèses ou après « scénario » / « monde »
+                trouve = re.search(r"\(\s*" + s + r"\s*\)|(?:sc[ée]nario|monde)s?\s+(?:de\s+|du\s+)?"
+                                   + s + r"(?![a-z0-9])", t)
+            if trouve:
+                cites.append(s)
+        if cites:
+            msgs.append(f"{libelle} : nomme le scénario {', '.join(cites)} -- ce texte est imposé dans "
+                        f"TOUS les scénarios de l'hypothèse ; retirer le nom (un écart entre scénarios "
+                        f"passe par delta_level ou polarite par scénario)")
+    return msgs
+
+
 def proposer(texte, _llm=appeler_llm, type_force=None, imposes=None):
     if not texte or not texte.strip():
         raise ValueError("idée vide")
@@ -811,6 +851,7 @@ def proposer(texte, _llm=appeler_llm, type_force=None, imposes=None):
     erreurs = list(erreurs) + se.controle_wild_cards(h)   # U4a
     if wild:   # U4l
         erreurs += controle_acteurs_propres(h)
+    erreurs += controle_scenarios_nommes_u4s(h)   # U4s
     return {"ok": True, "bloc": bloc_yaml(h), "id": h["id"],
             "justification": str(brut.get("justification") or "").strip(),
             "avertissements": av + av2, "erreurs": erreurs}
@@ -884,6 +925,7 @@ def verifier_bloc(texte, pour_ajout=False):
     err2 = list(err2) + se.controle_wild_cards(h)   # U4a : quota et espacement
     if se.est_wild_card(h):   # U4l
         err2 += controle_acteurs_propres(h)
+    err2 += controle_scenarios_nommes_u4s(h)   # U4s
     avert = avert_dup + list(avert)
     erreurs += err2
     return {"ok": not erreurs, "erreurs": erreurs, "avertissements": avert, "id": hid}
