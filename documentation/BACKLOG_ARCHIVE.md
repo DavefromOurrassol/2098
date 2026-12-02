@@ -2028,3 +2028,109 @@ chaque commit. Sauvegardes `.bak_<tag>` à côté de chaque fichier patché.*
 *Enseignement de la séance* : un alias de modèle (`-latest`) a changé de modèle sans décision ;
 il a rendu la Passe dix fois plus lente et touché tous les appels « large ». Toujours fixer une
 version explicite dans `TASK_TIER_DEFAULTS`.
+
+## Clos du 22 novembre au 2 décembre 2026 — contrôles de ✨ Proposer, Outils directs retirés, wild card de bout en bout, U4i → U4t
+
+*Deux séances : 22 nov (U4i → U4r) et 2 déc (test de la wild card, U4s, U4t). Les documents du
+21 nov ont été commités en début de séance. Huit commits de développement, tous poussés :
+`7e4013f` (U4i, U4i2, U4j, U4k), `55943b5` (U4l, U4m, U4n), `c6a581f` (U4o), `a0812bf` (U4p,
+suppression de `alliance_des_territoires_froids_europeens`), `11ec444` (U4q), `8174730` (U4r),
+`f34ab7c` (U4s), `23991ef` (U4t). `validate.py` : 0 erreur avant chaque commit touchant les
+données. Sauvegardes `.bak_<tag>` à côté de chaque fichier patché. Règle respectée : aucun
+enrichissement du vault (partie C) pendant ces séances.*
+
+**Chiffres et polarités (B9).**
+- **U4i** (`patch_u4i_chiffres_contraintes.py` ; `inject_custom_signals.py`) : consigne « reprendre
+  tels quels les chiffres des contraintes » ajoutée au bloc des contraintes ; `controle_chiffres()`
+  sur `section7_annotation` et `contexte_injection` (un nombre absent de l'idée et des contraintes
+  déclenche une relance ; années 19xx-21xx, nombres collés à un nom et forces signées ignorés ; les
+  deux bornes d'une plage comptent). Origine : la paraphrase Pew du 7 nov (« 1 sur 10 / 1 sur 5 »
+  devenu « 10-20 % »), retrouvée par les `.bak_chiffres`. **U4i2** (`patch_u4i2_chiffres_trajectoire.py`) :
+  `controle_chiffres_trajectoire()`, aucun nombre hors années dans `evolution` / `evenement_cle`.
+  Dry-run réel sur l'idée des chatbots thérapeutes : aucun chiffre inventé.
+- **U4j** (`patch_u4j_polarites_couvertes.py` ; `hypothese_depuis_texte.py`) : polarités par
+  scénario limitées aux scénarios couverts (⚠ « polarité hors scénarios »), consigne du prompt.
+
+**Outils directs (B9, étape 5 de l'unification).**
+- **U4k** (`patch_u4k_outils_directs.py` ; `gui/scripts_config.json`, `gui/static/app.js`,
+  `simuler_et_si.py`, `appliquer_et_si.py`) : « Injecter des événements » et « Injecter des signaux
+  faibles » retirés du menu ; « Créer des entités » devient « Traiter la file des entités
+  (fantômes) » (groupe Entretien, `--mode custom` fixe, options `--ancrage-temporel` et
+  `--dry-run` seules, file en lecture seule) pour les flux de maintenance
+  (`extract_phantom_slugs.py`…). Le texte « nouvelles entités » des rapports renvoie à l'étape ⑤.
+- **U4r** (`patch_u4r_nettoyage_u4k.py` ; `gui/app.py`, `gui/static/app.js`,
+  `generator/et_si_main.py`) : routes `/api/yaml/append` et `/api/idees/proposer` retirées
+  (≈ 110 lignes) ; assistant « ✨ Compléter les autres champs » et ajout à une file retirés
+  (`_appendYamlQueue`, `_buildAssistantTexteLibre`, `_carteProposition`, `_remplirYamlForm`,
+  ≈ 290 lignes) ; un formulaire de file qui réapparaîtrait refuse l'ajout ; en-tête de la veille et
+  `VeilleState.propositions` nettoyés ; message « déjà dans la file » de `et_si_main.py` renvoie à
+  « Traiter la file des entités (fantômes) ». Le contrôle `node --check` du patch est sauté quand le
+  node local ne lit pas l'`app.js` d'origine (`||=`). Vu sans régression (veille, formulaire de
+  série). `idees_vers_queue.py` n'est plus appelé par le GUI (gardé, voir B9).
+
+**Source mince → invention, suite (B9).**
+- **U4l** (`patch_u4l_acteurs_propres.py` ; `hypothese_depuis_texte.py`, `suggerer_lacunes.py`) :
+  `controle_acteurs_propres()` signale un nom d'instance (≥ 6 caractères) qui n'existe pas dans
+  tous les scénarios de l'hypothèse ; erreur pour une wild card (Proposer et Vérifier), ⚠ dans les
+  idées ⚡ ; consigne « désigner par la fonction ».
+- **U4m** (`patch_u4m_extracteur_incises_anachronismes.py` ; `extraire_evenements_article.py`) :
+  champ `mention` (détaillé | incise) — une incise est écartée avec son motif ; consigne
+  « description à sa date » ; `anachronismes_u4m()` (aujourd'hui, actuellement, désormais, de nos
+  jours, à présent, à ce jour, depuis lors, années postérieures) → ⚠ et champ `anachronismes`. Vu
+  en réel : incises écartées sur l'article Kharg-9.
+- **U4n** (`patch_u4n_forces_article.py` ; `hypothese_depuis_texte.py`) : événement d'article (hors
+  wild card et signal) : 3 impacts au plus, force 12 au plus (`plafonner_article_u4n()`), consigne
+  « fait local ou régional ». Vu en réel : force 15 → 12.
+
+**Forces par scénario (B9, wild cards a).**
+- **U4o** (`patch_u4o_forces_par_scenario.py` ; `hypothese_depuis_texte.py`) : le prompt explique
+  `delta_level` en dictionnaire quand l'intensité diffère NETTEMENT, limité aux scénarios de
+  l'hypothèse et justifié ; un dictionnaire proposé pour un signal est ramené à sa plus forte
+  valeur (⚠), avant toute normalisation.
+- **U4t** (`patch_u4t_ecarts_faibles.py`, 2 déc) : vu en réel (rouille du blé, 18 / 20), l'IA
+  utilise le dictionnaire pour 2-3 points d'écart ; `ECART_MIN_PAR_SCENARIO = 3` : un écart de 3
+  points au plus est ramené à une seule force (la plus forte), avec ⚠. Testé sur copie.
+
+**Petits points du groupe 2 (22 nov).**
+- **U4p** (`patch_u4p_cosmetiques.py` ; `app.js`, `hypothese_depuis_texte.py`,
+  `extraire_evenements_article.py`, `inject_custom_events.py`) : « (mois inconnu) » dans le menu
+  des mois de l'onglet Articles, date envoyée = année seule ; citation déjà entre guillemets non
+  re-citée ; suffixe d'id `_AAAA` réaligné sur la date (`aligner_suffixe_id_u4p()`, `_2` si pris) ;
+  libellé « écarté (pas un événement) » ; contexte U3s : séparateurs `---` ignorés, titre lu dans
+  le premier titre du corps avant le nom de fichier.
+- **U4q** (`patch_u4q_veille_date.py` ; `app.js`) : ✨ Envoyer vers « et si ? » de la veille passe
+  la date d'observation comme date imposée (année ; année.mois pour un événement si `2026-03`) ;
+  signaux toujours bornés 2026-2097. Vu en réel sans erreur (procès de Hangzhou, `date: 2026`), sans
+  écart à corriger.
+- Hypothèse d'essai `alliance_des_territoires_froids_europeens` supprimée
+  (`et_si_supprimer.py --apply`).
+- Clos sans code : colonnes « Réalisation » / « Impact » vides des archétypes injectés (normal :
+  29 archétypes sur 32, seuls les 3 anciens écrits à la main les ont) ; U3bd (fichier absent) ;
+  perte « l'IA ne peut plus ajouter de variables à un signal » acceptée ; Passe exhaustive en
+  parallèle laissée ⚪.
+
+**Wild card de bout en bout (A1, 2 déc, branche jetable `test-u4`).** Zéro-R proposé avec ⚡
+(`scenarios: tous`, forces par scénario U4o, aucun acteur nommé), simulé (lecture IA et Passe
+lancées d'office ; 15 règles de lore contrôlées, 0 contredite ; 858 fiches relues ; 18
+obligatoires confirmés sur 127), adopté, injecté (6 scénarios, `validate.py` valide), ④ appliquée
+(49 fichiers, 0 erreur), ⑤ ouverte. Vu en réel : forces de 25 à 35 conservées exactement dans les
+6 fiches, `mode: rupture` et `wild_card: true` ; règle « fait établi » et badge ⚡ (U4e) ; refus de
+modifier une hypothèse injectée ; liste ④ avec ✓ / – et motifs ; bloc « Réciprocité » trié par
+relation. Sans objet : refus d'adoption sans Passe (Passe forcée dans le GUI). Retour : `git add -u`
++ commit jetable sur la branche, `git checkout main`, suppression des 11 fichiers non suivis du test,
+`git branch -D test-u4` ; `validate.py` sur main : 32 archétypes, 90 instances, 0 erreur. Branches
+`test-s30` et `test-s30b` supprimées le même jour.
+
+**U4s (2 déc, défaut trouvé par le test).** Deux contraintes du Zéro-R nommaient un scénario
+(« … mondes coopératifs (new_sustainability) ») ; imposées dans les six mondes, elles ont fui dans
+la lecture IA de breakdown et fortress_world, forcé une réécriture à l'injection (fortress_world)
+et reparu dans les règles de lore. `patch_u4s_scenarios_nommes.py` (`hypothese_depuis_texte.py`,
+`et_si_main.py`) : consigne à l'IA ; `controle_scenarios_nommes_u4s()` refuse un scénario nommé dans
+le nom, la description ou une contrainte (slug, ou slug avec espaces ; `breakdown` / `reference`
+seulement entre parenthèses ou après « scénario » / « monde ») ; règle « fait établi » : nom entre
+guillemets. Vu en réel (bloc de test refusé) ; ✨ Proposer en réel (rouille du blé) : contraintes
+sans nom de scénario.
+
+*Enseignement* : un test de bout en bout sur branche jetable trouve ce que les tests sur copie ne
+voient pas (U4s). Pour quitter la branche sans emporter les modifications : `git add -u` (jamais
+`-A`, qui commiterait `documentation/Old/` puis l'effacerait du disque au retour sur main).

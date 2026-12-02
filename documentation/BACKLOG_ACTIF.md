@@ -1,19 +1,19 @@
 # Backlog actif — Ourrassol 2098
 
-*Ce qui reste ouvert, et seulement cela. Mis à jour le 21 novembre 2026 au soir (wild cards :
-restes U4d5, U4d6, U4e faits, Shackleton supprimée (U4g) ; **Passe lente résolue** : l'alias
-`mistral-large-latest` était passé à Large 4, Large 3 fixé ; **modifier une hypothèse**, U4h,
-U4h2). Réorganisé le 31 octobre 2026 en trois
-parties : **A. Bugs et vérifications**, **B. Développement (nouvelles
-fonctionnalités)**, **C. Enrichissement de la base**. Règle actée le 31 oct :
-l'outil doit avoir toutes ses fonctionnalités et aucun bug connu (partie A vide)
-avant d'enrichir la base en volume (partie C).*
+*Ce qui reste ouvert, et seulement cela. Mis à jour le 2 décembre 2026 (séances du 22 nov et du
+2 déc : contrôles de ✨ Proposer U4i → U4p, Outils directs retirés U4k / U4r, date de la veille
+imposée U4q, **wild card testée de bout en bout** sur branche jetable, scénario nommé refusé U4s,
+écarts faibles ramenés U4t). Réorganisé le 31 octobre 2026 en trois parties : **A. Bugs et
+vérifications**, **B. Développement (nouvelles fonctionnalités)**, **C. Enrichissement de la
+base**. Règle actée le 31 oct, précisée le 22 nov : **pas d'enrichissement en volume (partie C)
+tant que A1 n'est pas fait** ; A2 est une liste de surveillance qui reste ouverte en permanence
+(les vérifications qui ne se provoquent pas y sont rangées, à cocher quand le cas se présente).*
 
 *Les chantiers gardent leur numéro (S20, S24, #5…) : un même chantier peut avoir
 des points dans plusieurs parties, chacun est marqué de son numéro. Les points
 clos sont dans `BACKLOG_ARCHIVE.md` (à uploader seulement pour vérifier si un
 point a déjà été traité). Mode d'emploi : `USER_MANUAL_COMPLET.md` ; dernier état
-de session : `HANDOFF_21_NOVEMBRE.md`.*
+de session : `HANDOFF_02_DECEMBRE.md`.*
 
 Légende : 🔴 à faire · 🟡 en cours · 👁 en surveillance (pas de correctif
 préventif, agir si le cas revient) · ⚪ idée sans calendrier.
@@ -26,72 +26,56 @@ préventif, agir si le cas revient) · ⚪ idée sans calendrier.
 handoffs). Reste à éprouver en réel ce qui n'a tourné que sur copie ou avec une IA
 simulée, et à surveiller des défauts qui dépendent de l'IA.*
 
-## 🟡 A1. Fonctions à éprouver en réel (S30, S20)
+## 🟡 A1. Fonctions à éprouver en réel (S30, B9)
 
 **Tests réels de S30** (détail dans `BACKLOG_ARCHIVE.md`) : le 31 oct sur
 `test-s30` (`reunification_ecosse_2070`, `occupation_bresil_2029` : étapes ① à ⑤,
 Sauter / Inclure, Carte, Remplacer / Ignorer) ; le 1er nov sur `test-s30b`
 (`chute_holdfast_2072` : **fiches des entités disparues** de bout en bout, contrôle
-des faits imposés vu en réel, « 6 contrôlé(s), 0 non respecté(s) »). Dix défauts
-trouvés et corrigés le jour même.
+des faits imposés vu en réel). **Wild card de bout en bout** le 2 déc sur `test-u4` (Zéro-R,
+détail dans l'archive). Les trois branches sont supprimées.
 
-Reste à voir en réel :
-- **S30 — relocalisation de l'événement** (31 oct, testée sur vault factice) : au
-  premier cas réel avec `nouvelle_zone` ou zone vidée, vérifier la ligne « →
-  événement … relocalisé » de l'aperçu ④, puis `localisation.zone` de la fiche.
-- **S30 — citations de la passe** (31 oct) : à la prochaine simulation avec des
-  obligatoires, les textes « citation inexacte, remplacée par la phrase de la fiche »
-  doivent passer à l'étape ⑤ sans « introuvable mot pour mot ». (Holdfast : aucune
-  phrase à corriger, rien à vérifier ; le remplacement a bien eu lieu à ①.)
-- **S30 — correctifs du 1er nov testés en CLI ou sur copie** : au prochain parcours
-  réel,
-  - ③ bouton « Liste de l'étape ④ » avec les champs remplis : ✓ / –, « numéro(s)
-    absent(s) », « Retiré de l'entrée à l'injection » (CLI vérifiée sur
-    `pacte_tabriz_2058` ; GUI non vu, l'étape ③ n'étant ouverte qu'après adoption) ;
-  - rapport ① : ligne « Propositions sans objet, écartées » distincte de « mal
-    formées » ; « Fiches à relire » sans mots génériques (« Réseau »…) ;
-  - aperçu ④ : bloc « Réciprocité » trié par relation (une relation ancienne d'une
-    fiche touchée en « HORS hypothèse ») ;
-  - aperçu « au passé » : ligne « [contexte] hypothèse `<id>` : description et N
-    fait(s) imposé(s) transmis » (vérifiée sur Holdfast en CLI, pas encore lancée par
-    l'étape ④ elle-même).
-- **B9 — Articles → « et si ? »** (éprouvé le 11 nov sur cinq événements d'un même article :
-  un « propre », un « propre » à date déduite, trois passés — 2039, 2042, 2044). Vus en
-  réel : citation imposée propre et respectée, badges « déjà connu », filtre U3p / U3r /
-  U3x, passage de l'article transmis (U3s), contrôle des citations sans faux positif.
-  Reste à voir : a) le chemin **signal** depuis un article (non rejoué) ; b) une
-  **réécriture** déclenchée par un fait `[ARTICLE]` omis (U3w : aucune omission depuis le
-  patch) ; c) les alertes U3w (nom du scénario) et U3y (anachronisme) en réel (jamais
-  déclenchées depuis les patchs) ; d) un article d'un **autre** scénario que
-  new_sustainability, et un article dont l'en-tête a une clé `titre` ; e) **entité** :
-  « comme entité » (Articles) puis ajout, adoption, injection ; entité de la Lecture IA
-  jusqu'à l'injection ; f) les boutons de l'étape ⑤ et « Appliquer » en double-clic.
-- **B9 — Wild cards** (U4a → U4h, 15 et 21 nov) : vus en réel le bouton ⚡ (3 idées, pas de
-  lot), la case ⚡ de ✨ Proposer, la reprise des scénarios de l'idée (U4d5, Zéro-R), les
-  contrôles (quota, fenêtre, forces), le contrôle des règles de lore (0 contredite), la Passe
-  exhaustive forcée et les forces par scénario dans le rapport (Shackleton). Reste à voir :
-  a) **adoption puis injection** d'une wild card (forces 25-35 acceptées par
-  `inject_custom_events.py`, `wild_card: true` dans la fiche), puis `validate.py` (aucun plafond
-  à 25 trouvé par recherche, à confirmer) ; b) une règle de lore **déclarée contredite**
-  (blocage) ; c) le refus d'adoption sans Passe exhaustive ; d) **U4e** : la règle « fait
-  établi » à l'étape ⑤ et le badge ⚡ (testés sur copie seulement) ; e) U4d6 (contrainte « En
-  2058. » retirée) au prochain tirage qui la produit. **Décision du 21 nov** : injecter une wild
-  card change le lore pour de bon ; a) à d) se testent donc sur une **branche jetable**
-  (`git checkout -b test-u4`, parcours complet avec le Zéro-R, puis `git checkout main` et
-  `git branch -D test-u4`), comme `test-s30` / `test-s30b`.
-- **B9 — Modifier une hypothèse** (U4h, 21 nov) : vu en réel (refus d'une hypothèse adoptée,
-  remplacement puis retour). Reste à voir : le refus d'une hypothèse **injectée**, et une
-  modification suivie d'une resimulation et d'une adoption (l'adoption doit refuser tant que
-  la simulation est périmée).
-- **S20** : `/api/yaml/append` garde l'en-tête de `queue.yaml` (correctif du 30 oct,
-  testé sur copie) → vérifier au prochain ajout depuis le GUI (ex. entrée préparée
-  dans 🔭), puis retirer ce point. (« Adopter » du simulateur garde bien l'en-tête :
-  constaté le 31 oct, `queue.yaml` revenu identique après adoption puis injection.)
-- **S20** : reprise d'injection partielle (`idee_a_remettre_en_queue`) et arrêt
-  propre sur interruption (31 oct) — testés avec une IA simulée seulement ; à
-  observer au premier cas réel.
-- **#3 P20** : consigne « une personne ou entité nommée doit être représentée » de
-  l'`image_prompt`, à juger quand le service d'images sera branché (B2).
+Durée estimée de ce qui reste : ≈ 2 h, en deux blocs.
+
+**Bloc 1 — Articles → « et si ? » (≈ 1 h, sur le vrai vault ou une branche jetable)** :
+un article d'un **autre** scénario que new_sustainability, dont l'en-tête a une clé `titre` ;
+y vérifier :
+- a) le chemin **signal** depuis un article (non rejoué depuis le 11 nov) ;
+- b) une **entité** : « comme entité » (Articles) puis ajout, adoption, injection ; et une
+  entité de la Lecture IA jusqu'à l'injection ;
+- c) **U4m** : incises écartées (vu sur Kharg-9) et ⚠ anachronisme (jamais vu) ;
+- d) **U4p** : un événement sans mois garde l'année seule (« (mois inconnu) »), citation sans
+  double guillemet, titre de l'article dans `[contexte article]` ;
+- e) **U4n** : 3 impacts au plus, force 12 au plus ; fiche U3aa fidèle sans relecture ;
+- f) les boutons de l'étape ⑤ et « Appliquer » en double-clic.
+
+**Bloc 2 — S30, carte (≈ 45 min, branche jetable)** : une hypothèse avec `nouvelle_zone` ou
+zone vidée (candidats : `scan_candidats_carte.py`) :
+- **relocalisation de l'événement** : ligne « → événement … relocalisé » de l'aperçu ④, puis
+  `localisation.zone` de la fiche ;
+- **citations de la Passe** : les textes « citation inexacte, remplacée par la phrase de la
+  fiche » passent à l'étape ⑤ (✏️ Phrases à corriger) sans « introuvable mot pour mot » ;
+- **③ « Liste de l'étape ④ » avec les champs remplis** (✓ / –, « numéro(s) absent(s) »,
+  « Retiré de l'entrée à l'injection ») dans le GUI ;
+- **rapport ①** : ligne « Propositions sans objet, écartées » distincte de « mal formées » ;
+- **aperçu « au passé »** lancé par l'étape ④ (ligne « [contexte] hypothèse `<id>` … ») : il faut
+  qu'une entité disparaisse.
+
+**Petits contrôles (un appel IA chacun, rien d'écrit)** :
+- **U4t** : rejouer l'idée de la rouille du blé (2047, « Scénarios : new_sustainability,
+  policy_reform. ») dans ✨ Proposer : les forces 18 / 20 doivent devenir une seule force, avec ⚠.
+- **U4j** : une idée limitée à 2-3 scénarios où l'IA donne des polarités opposées : aucune
+  polarité hors des scénarios couverts.
+- **Modifier une hypothèse** (U4h) : une modification suivie d'une resimulation, puis adoption
+  (l'adoption doit refuser tant que la simulation est périmée). Le refus d'une hypothèse
+  **injectée** a été vu le 2 déc.
+
+Vu en réel le 2 déc et retiré de cette liste : adoption et injection d'une wild card (forces
+25-35 conservées, `wild_card: true`, `validate.py`), U4e (règle « fait établi », badge ⚡),
+U4o, U4l, contrôle des règles de lore, liste ④ avec ✓ / – et motifs, bloc « Réciprocité » trié
+par relation, U4q (sans écart à corriger). Sans objet : le refus d'adoption sans Passe (Passe
+forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est devenu sans objet
+(route retirée, U4r).
 
 ## 👁 A2. Défauts dépendant de l'IA — en surveillance
 
@@ -138,8 +122,7 @@ Reste à voir en réel :
   fiche **reprend la description de l'hypothèse** (tirée de l'article) au lieu d'être
   inventée par l'IA ; `consequences` et `note_coherence` sont fixes, un contrôle ⚠ signale
   les noms propres et sigles absents de l'article. David **ne relit pas** chaque fiche : à
-  confirmer en réel sur un prochain événement d'article ; restent les points de B9 (« source
-  mince, suite »).
+  confirmer en réel sur un prochain événement d'article (A1, bloc 1 e).
 - **B9 localisation des fiches injectées** : `extract_localisation.py` (mistral-small) a
   placé les arrestations des Grottes (Genève) en `afrique_continentale` / « quartier de
   la Jonction » à cause de « communautés sahéliennes » dans la description (corrigé U3u).
@@ -152,9 +135,9 @@ Reste à voir en réel :
   général.
 - **B9 wild cards proposées par ⚡** (15 nov) : premier tirage physiquement impossible (corrigé
   U4d2), puis catastrophes régionales (VEI 6 : écarté, U4d3), puis toutes en « tous » (U4d4).
-  Le 4ᵉ tirage était bon (Shackleton, supraconducteur, stérilité). Surveiller : mécanismes
-  « quasi impossibles » admis par l'IA elle-même, acteurs propres à un scénario nommés dans
-  une idée valable pour plusieurs mondes.
+  Le 4ᵉ tirage était bon (Shackleton, supraconducteur, stérilité). Surveiller les mécanismes
+  « quasi impossibles » admis par l'IA elle-même. Les acteurs propres à un scénario sont refusés
+  depuis U4l (22 nov), les scénarios nommés dans les contraintes depuis U4s (2 déc).
 - **S30 contre-lecture de la Passe trop indulgente** (21 nov, mesure Large 3 sur
   `fusion_commerciale_2038`, reference) : 2 obligatoires confirmés sur 18, tous deux discutables —
   la Crise des Détroits Indo-Arabes (juin 2038) jugée caduque alors que la fusion met 15 ans à se
@@ -168,9 +151,6 @@ Reste à voir en réel :
   reste un alias : vérifier de temps en temps vers quoi il pointe (`c.models.list()`, gratuit).
   Les articles générés entre le 14 et le 21 nov ont pu sortir de Large 4 (à relire seulement si
   l'un d'eux détonne).
-- **Signal `remboursement_chatbots_therapeutes_2040`** : statut « adopté, absent de la queue »
-  (adopté, jamais injecté, entrée absente de `signaux_custom/queue.yaml`). À trancher :
-  l'injecter (« Annuler la décision », re-adopter, ③) ou le rejeter.
 - **B9 wild card et saturation** : `geopolitique_conflits` en fortress_world est déjà à 99,7
   sans l'hypothèse ; une force 35 n'y ajoute que +0,3 (Shackleton). Limite des bornes, pas un
   bug (U4b abandonné : une rupture n'est pas freinée par le plafond de 15 points).
@@ -181,6 +161,29 @@ Reste à voir en réel :
 - **S30 lecture IA, propositions lointaines** : sur Holdfast, trajectoire du fonds
   groenlandais et opposition Atlas des Marges ↔ ARPS sans lien avec l'hypothèse
   (sautées à la main). Sauter suffit ; à surveiller si cela devient fréquent.
+- **À cocher quand le cas se présente** (vérifications qui ne se provoquent pas, sorties de A1
+  le 22 nov) :
+  - U3w : une **réécriture** déclenchée par un fait `[ARTICLE]` omis ; les alertes U3w (nom du
+    scénario) et U3y (anachronisme) à l'injection ;
+  - S20 : reprise d'injection partielle (`idee_a_remettre_en_queue`) et arrêt propre sur
+    interruption (testés avec une IA simulée seulement) ;
+  - wild card : une règle de lore **déclarée contredite** (blocage) ; U4d6 (contrainte « En
+    2058. » retirée) ;
+  - U4q : un ⚠ « date imposée : … (l'IA proposait …) » depuis la veille ;
+  - #3 P20 : consigne « une personne ou entité nommée doit être représentée » de l'`image_prompt`,
+    quand le service d'images sera branché (B2).
+- **Règle « fait établi » × 6** (2 déc, Zéro-R valable dans les 6 scénarios) : le brouillon de
+  l'étape ⑤ montre six fois le même bloc. Normal si chaque bloc est sous son scénario
+  (`lore_regles.yaml` est rangé par scénario) ; à vérifier à la prochaine wild card multi-scénarios
+  avant « Ajouter la règle ».
+- **Injection : « N acteur(s) reçu(s) au lieu de 4 max — troncature »** (2 déc : 5 à 10 acteurs dans
+  chacun des 6 scénarios) et slugs d'acteurs inventés (`sao_paulo_megapole`, une relance) : connu,
+  sans perte (indices gardés). Durcir la consigne si cela gêne.
+- **Contre-lecture de la Passe** (Zéro-R, 2 déc) : 18 obligatoires confirmés sur 127 ; certains
+  discutables (« Dans le scénario new_sustainability, les Opérateurs… » à corriger dans une fiche
+  qui nomme son scénario). À relire à l'étape ⑤ ; voir aussi le point du 21 nov plus haut.
+- **S25 Kharg-9** : encore sujet d'un article récent (constaté le 22 nov en cherchant un article
+  pour U4m). Mesure prévue avec C1.
 
 ## ⚪ A3. Écarts connus, laissés en l'état (décision du 31 oct)
 
@@ -191,11 +194,6 @@ Reste à voir en réel :
   antérieurs au 31 oct.
 - **S24** : `audit_slugs_s24.py` signale `tromsoe_aln` (geographie/reference) : faux
   positif, ce slug est correct.
-- **S30** : `test-s30` (branche locale, deux commits jetables) et `test-s30b`
-  (commit jetable `3a79654` : `chute_holdfast_2072`, Holdfast disparu, au passé)
-  gardées pour consultation ; les supprimer quand plus utiles :
-  `git branch -D test-s30 test-s30b`. L'hypothèse `chute_holdfast_2072` n'existe
-  que sur `test-s30b`.
 - **S30** : le slug `amazonie_consortium_viva_reference` porte le nom « BioPatente
   Amazonas », distinct de `consortium_amazonia_viva_reference` (Consortium Amazônia
   Viva) : piège slug ≠ nom (voir C4), pas un doublon.
@@ -301,7 +299,7 @@ Le simulateur est terminé (manuel §3quinquies) ; ses tests réels sont en A1.
   ans ? »), par l'IA ou des lecteurs aux profils variés. Inspiration : la série
   *Ces guerres qui nous attendent* (travaux de la Red Team Défense).
 
-## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2-21 nov)
+## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 2 déc)
 
 *Principe : tout élément (événement, signal, entité) naît comme **hypothèse** dans
 `et_si/hypotheses.yaml`, puis ①simuler → ②décider → ③injecter → ④appliquer →
@@ -368,72 +366,57 @@ entités éprouvées le 14 nov (3 entités injectées, 2 par le lot).
   (`patch_llm_large3.py`) : ≈ 30 s par lot au lieu de ≈ 4 min ; parallélisme écarté.
 - **U4h / U4h2** : « ✏️ Modifier une hypothèse existante » (Charger, Remplacer à sa place).
 
-**Ordre décidé (David, 7 nov)** : 1. éprouver les chemins ; 2. **entités** dans « et si ? »
-(**fait**) ; 3. **modes automatiques + wild cards** (**fait** le 15 nov, restes ci-dessous) ;
-4. **étape 5 : fermer** les accès directs (**fait**, sauf le sort des « Outils directs »).
+**22 nov et 2 déc — contrôles de ✨ Proposer, Outils directs retirés, test de bout en bout**
+(détail dans l'archive) :
+- **U4i / U4i2** : chiffres des contraintes repris tels quels dans les signaux (consigne +
+  contrôle, relance) ; **U4j** : polarités limitées aux scénarios couverts ;
+- **U4k / U4r** : « Outils directs » retirés ; « Traiter la file des entités (fantômes) » dans
+  Entretien ; routes `/api/yaml/append`, `/api/idees/proposer` et assistant texte libre supprimés ;
+- **U4l** : acteur propre à un monde refusé dans une wild card ; **U4m** : incises écartées et
+  anachronismes signalés par l'extracteur ; **U4n** : événement d'article plafonné (3 impacts,
+  force 12) ;
+- **U4o / U4t** : forces par scénario expliquées à l'IA, écarts de 3 points au plus ramenés à
+  une force ; **U4p** : cosmétiques (mois inconnu, citation, suffixe d'id, libellé, contexte) ;
+  **U4q** : date d'observation de la veille imposée ; **U4s** : aucun scénario nommé dans le
+  nom, la description ou une contrainte (défaut trouvé par le test du Zéro-R).
 
-À faire :
-- 🔴 **Wild cards, restes** :
-  a) ✨ Proposer ne fait pas jouer les écarts entre scénarios (archées, Zéro-R : même force
-  partout) : forces par scénario corrigées à la main ;
-  b) idée : interdire de nommer un acteur propre à un monde dans une idée valable pour plusieurs ;
-  c) éprouver le parcours complet sur une branche jetable (voir A1).
-- ⚪ **Passe exhaustive en parallèle** (plusieurs lots à la fois) : écarté le 21 nov (≈ 15 min
-  par wild card en Large 3) ; à rouvrir seulement si la durée gêne à l'usage.
-- 🔴 **Source mince → invention, suite** : a) **anachronisme sans année** : U3y ne détecte que
-  des années ou « aujourd'hui » ; une scène de 2098 transposée passe (piste : question
-  ajoutée à l'appel `verifier_contraintes`) ; b) refuser à l'extraction les événements à
-  peine mentionnés (une incise) ; c) **impacts** des événements d'article : 6 variables et
-  forces 15 à 22 pour des faits locaux (la portée `locale` n'abaisse pas les forces) à juger
-  avant d'injecter en volume ; d) vérifier en réel que la fiche U3aa est fidèle **sans
-  relecture** (David ne relit pas chaque fiche).
-- 🔴 **Consigne IA** : « reprendre tels quels les chiffres des contraintes » (l'IA a
-  paraphrasé Pew « 1 sur 10 / 1 sur 5 chez les moins de 30 ans » en « 10-20 % de la
-  population » ; corrigé à la main le 7 nov, `.bak_chiffres`).
-- ⚪ **« Outils directs (ancien, avancé) »** (menu, replié) : Créer des entités, Injecter des
-  événements, Injecter des signaux faibles, avec leurs files à remplir à la main
-  (`/api/yaml/append`, `/api/idees/proposer`) : les garder, ou les retirer à leur tour.
+**Ordre décidé (David, 7 nov)** : 1. éprouver les chemins ; 2. **entités** dans « et si ? »
+(**fait**) ; 3. **modes automatiques + wild cards** (**fait**) ; 4. **étape 5 : fermer** les
+accès directs (**fait**, Outils directs retirés le 22 nov). Reste : les vérifications de A1 et
+les chantiers ci-dessous.
+
+À faire — **chantiers lourds, un par séance** :
 - ⚪ **Adopter + injecter en bloc pour événements et signaux** : exige une simulation avant
   l'adoption, donc hors du lot d'entités (décision du 14 nov).
 - ⚪ **Entité depuis un article** : l'utilisateur écrit le nom et ce que l'article en dit ;
   pas de détection automatique des entités citées ni de rapprochement avec les entités
   de l'article.
 - ⚪ **Annulation d'une entité injectée** : ne l'enlève pas du vault (`undo_custom.py`).
-- ⚪ **`confirm()` restants** (Carte, Lore, Chantiers, quelques boutons) : à passer en
-  double-clic (`armer2()`) si l'un d'eux reste muet.
-- ⚪ **U3bd** (suggestions de signaux) : écrit, testé sur copie, **non appliqué** (la veille
-  suffit) ; garder ou jeter le fichier.
-- ⚪ **Hypothèse d'essai** `alliance_des_territoires_froids_europeens` (entité, non adoptée) :
-  `python3 generator/et_si_supprimer.py --id … --apply` si elle n'est pas voulue.
-- ⚪ **Idées de wild cards en réserve** (non ajoutées) : supraconducteur Zéro-R
-  (new_sustainability, policy_reform ; bloc proposé le 21 nov, forces 25-35, identiques dans les
-  deux scénarios), thérapie des archées des Mariannes (new_sustainability, eco_communalism,
-  policy_reform). Shackleton supprimée le 21 nov (U4g) ; son rapport reste dans
-  `documentation/need_action/et_si_shackleton_platinoides_2052.md`.
 - ⚪ **« Fiches à relire »** : la recherche ne cible que des mots isolés ; une recherche de
   noms propres à plusieurs mots la rendrait plus utile.
 - ⚪ **Détection des doublons d'événements** : elle repose sur l'IA (slug « déjà connu ») ; une
   reformulation très différente d'un événement déjà injecté peut passer. Piste : comparaison
   mécanique (lieu + date + entités).
-- ⚪ **Archétype injecté** (`evenements/<id>.md`) : colonnes « Réalisation » et « Impact » du
-  tableau des instances vides pour l'instance injectée ; à comparer avec un archétype plus
-  ancien avant de décider si c'est normal.
-- ⚪ **Veille** : passer la date d'observation comme date imposée. Signaux toujours ≤ 2097
-  (décision conservée).
-- ⚪ Perte connue : l'IA ne peut plus ajouter de variables en plus (signaux).
-- ⚪ Cosmétique : suffixe d'id `_2098` pour une date 2097 (`methane_arctique_nordark_2097`).
-- ⚪ Cosmétique (11 nov) : a) libellé « écarté (plan / projet / débat) » aussi pour une
-  statistique ou une citation tronquée → « écarté (pas un événement) » ; b) citation dont le
-  guillemet ouvrant n'est pas fermé dans la phrase de l'article affichée « « « … » » ; c)
-  contexte U3s : titre = nom de fichier et ligne `---` dans le passage ; d) l'archétype
-  `evenements/accords_oms_regulation_mondiale_2039.md` garde l'ancien nom d'affichage.
+
+Petits restes :
+- ⚪ **`idees_vers_queue.py`** : plus appelé par le GUI depuis U4r ; le garder (CLI) ou le jeter,
+  et corriger les commentaires d'en-tête de `gui/routes_veille_signaux.py` et
+  `generator/import_signaux_faibles.py` qui le citent.
+- ⚪ **`confirm()` restants** (12 : Carte, Lore, Chantiers, enrichissement géo, corrections) : à
+  passer en double-clic (`armer2()`) seulement si l'un d'eux reste muet.
+- ⚪ **Passe exhaustive en parallèle** : écartée le 21 nov, confirmée le 22 nov (pas de code) ; à
+  rouvrir si l'attente gêne (Zéro-R sur 6 scénarios : ≈ 45 min, 858 fiches).
+- ⚪ Perte connue, acceptée le 22 nov : l'IA ne peut plus ajouter de variables en plus (signaux).
+- ⚪ **Idées de wild cards en réserve** (non ajoutées) : supraconducteur Zéro-R (testé sur
+  `test-u4`, rapport non gardé ; à reproposer sans scénario nommé dans les contraintes), thérapie
+  des archées des Mariannes (new_sustainability, eco_communalism, policy_reform). Le rapport de
+  Shackleton reste dans `documentation/need_action/et_si_shackleton_platinoides_2052.md`.
 
 ## ⚪ B5. Chaîne idées → signaux et veille (S20, S21)
 
-- **S20** : bouton « Proposer en événement » quand l'assistant ✨ signale
-  « ressemble plutôt à un événement » ; doublons d'idées sous un autre nom
-  (`idees_vers_queue.py` ne compare que l'`id`) ; champ `persistance` dans la file
-  des entités (si besoin).
+- **S20** : champ `persistance` dans la file des entités (si besoin). Sans objet depuis U4r
+  (assistant texte libre et `idees_vers_queue.py` retirés du GUI) : le bouton « Proposer en
+  événement » et les doublons d'idées sous un autre nom.
 - **S20 (constat)** : un signal custom n'est jamais « structurant » dans
   `build_signal_trajectory()`.
 - **S21 injection des signaux** : polarité ±1 par scénario **faite** via « et si ? »
@@ -557,6 +540,15 @@ Chaîne en production (manuel §3quater).
   `tribunal_algorithmique_de_bruxelles_new_sustainability`
   (`bloc_des_architectes_d_efficience_algorithmique_new_sustainability`). Corrigées
   par la routine « Relations & lore » étape 2 au prochain passage.
+- **Relations à sens unique HORS hypothèse** (aperçu ④ du Zéro-R, 2 déc) : dans les 6 scénarios,
+  17 à 28 fiches par scénario ont une relation à sens unique, surtout vers `dr_ananya_rao_<sc>`,
+  `territoire_autonome_de_karachi_biosyn_<sc>` et `gouvernance_ia_de_l_archipel_petrolier_<sc>`.
+  La routine « Relations & lore » étape 2 les complète (vérifier d'abord qu'elles sont voulues).
+- **« 30 % » inventé dans le registre** (`generator/registre_evenements.md`, constaté le 22 nov en
+  remontant l'origine d'une paraphrase de signal) : chiffre absent de la source ; à corriger à la
+  main.
+- **Nom d'affichage** de l'archétype `evenements/accords_oms_regulation_mondiale_2039.md` : garde
+  l'ancien nom ; à corriger à la main.
 
 ## ⚪ C5. Hypothèses et personnages (S30, S15, S23)
 
@@ -575,6 +567,11 @@ Chaîne en production (manuel §3quater).
 - **S23 Hyphan** : exclue des articles hors `reference` ; la ré-exclure après toute
   régénération de sa fiche. Laissé tel quel (5 oct) : l'article Amazônia Viva
   (`20260924_101034_…`) fait de Hyphan la dirigeante d'Ergo-Wian « depuis 2091 ».
+
+- **Signal `remboursement_chatbots_therapeutes_2040`** (classé en C le 22 nov) : adopté, jamais
+  injecté, entrée absente de `signaux_custom/queue.yaml` (les anciens injecteurs directs
+  traitaient toute la file ; une trace `ia_therapeutique` restait dans la sauvegarde de la fiche
+  variable). À injecter quand l'enrichissement reprendra : « Annuler la décision », re-adopter, ③.
 
 ---
 
@@ -600,4 +597,16 @@ Chaîne en production (manuel §3quater).
 - **Pousser** : `git push origin main` (les branches jetables restent locales).
 - **Modèles** : toujours une version explicite dans `TASK_TIER_DEFAULTS` (jamais `-latest`) ;
   de temps en temps, lister les modèles du compte (`c.models.list()`, gratuit).
-- **Patchs** : recevoir le `.py` prêt (à placer dans `generator/`), `python3 generator/patch_….py` en dry-run puis `--apply`, sortie vers `~/Documents/Ourrassol_sorties/`. Changement de `app.py` : relancer Flask entièrement ; `app.js` seul : Ctrl-Maj-R. `node --check` échoue sur `||=` (Node ancien) : sans conséquence.
+- **Patchs** : recevoir le `.py` prêt (à placer dans `generator/`, vérifier le nom : pas de « (1) »),
+  `python3 generator/patch_….py` en dry-run puis `--apply`, sortie vers `~/Documents/Ourrassol_sorties/`.
+  Changement de `app.py` : relancer Flask entièrement ; `app.js` seul : Cmd-Maj-R ; scripts lancés en
+  sous-processus : rien à relancer. Le `node` de l'iMac ne lit pas `||=` : les patchs JS sautent alors
+  le contrôle de syntaxe (« · node trop ancien ») au lieu de bloquer.
+- **Test jetable** (wild card, carte…) : `git checkout -b test-xxx` ; à la fin, `git add -u` puis
+  `git commit -q -m "… (jetable)"` sur la branche (jamais `git add -A` : `documentation/Old/`
+  serait commité puis effacé du disque au retour), `git checkout main`, `git status --porcelain`
+  pour lister les fichiers non suivis créés par le test, les supprimer par leur nom,
+  `git branch -D test-xxx`, puis `validate.py`.
+- **Commits** : commandes courtes, une par ligne (`git add …`, puis
+  `git commit -q -m "…" -m "Co-Authored-By: …"`, puis `git push origin main`) ; une très longue
+  commande enchaînée peut rester bloquée dans le terminal.

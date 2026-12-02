@@ -2,10 +2,11 @@
 
 *Mode d'emploi de l'état actuel : ce que fait chaque outil, quand l'utiliser,
 comment le lancer (GUI ou terminal), ses pièges. Mis au propre le 24 octobre 2026,
-mis à jour le 21 novembre 2026 au soir (unification « et si ? » : porte unique pour
+mis à jour le 2 décembre 2026 (unification « et si ? » : porte unique pour
 événements, signaux et entités ; fiche d'article sans invention, suggestions, lot d'entités,
 accès directs fermés, U3aa → U3bf ; **wild cards** et force par scénario, U4a → U4g ;
-**modifier une hypothèse**, U4h ; **Mistral Large 3 fixé** pour les tiers « large »).
+**modifier une hypothèse**, U4h ; **Mistral Large 3 fixé** pour les tiers « large » ;
+**contrôles de ✨ Proposer** et **Outils directs retirés**, U4i → U4t).
 Le récit des sessions (bugs trouvés, itérations, tests, versions successives) est
 dans `USER_MANUAL_HISTORIQUE.md` ; les chantiers ouverts dans `BACKLOG_ACTIF.md`.
 Les numéros de section (§2octies, §3quinquies…) sont stables : backlog et
@@ -539,8 +540,12 @@ Pour une entité **existante**, utiliser `generate_instances.py`.
   détecté » n'est plus corrigeable par l'IA. `etat` absent ne produit plus `etat_ref: None`
   (U3am). `annee_debut` (2026-2098, U3aw) : contrainte dure dans le scénario de référence,
   consigne de cohérence dans les autres ; la fiche garde `annee_ref`.
-- Depuis le 14 nov., l'interface n'écrit plus dans `queue.yaml` : « Créer des entités » est
-  dans « Outils directs (ancien, avancé) » ; la voie normale est « et si ? ».
+- Depuis le 14 nov., l'interface n'écrit plus dans `queue.yaml` ; la voie normale est
+  « et si ? ». Depuis U4k (22 nov.), l'entrée GUI s'appelle **« Traiter la file des entités
+  (fantômes) »** (groupe ④ Entretien) : `--mode custom` fixe, options `--ancrage-temporel` et
+  `--dry-run` seules, file affichée en lecture seule. Elle traite ce que les flux de maintenance
+  (`extract_phantom_slugs.py`, `requeue_needs_review.py`…) ont mis en file. Les modes `auto` et
+  `auto-suggest` restent en terminal.
 ```bash
 python3 generator/create_entities_and_instances.py --mode custom
 python3 generator/create_entities_and_instances.py --mode auto --n 3 --category humain --scenario eco_communalism breakdown
@@ -582,7 +587,8 @@ python3 generator/generate_instances.py --entity SLUG --scenario fortress_world 
 ### `inject_custom_events.py` 🔁 🧩 — injecter des événements
 Crée l'archétype (`evenements/{slug}.md`) et une instance par scénario
 (`event_instances/{slug}_{scenario}.md`) ; tier `structured_strict`.
-- **custom** : traite toute la file `evenements_custom/queue.yaml`. Champs : `id`,
+- **custom** (terminal seulement depuis U4k : plus d'entrée GUI ; « et si ? » passe par
+  `--idea`) : traite toute la file `evenements_custom/queue.yaml`. Champs : `id`,
   `description`, `portee`, `date_approximative`, `intensite`, `persistance`
   (`ephemere | normale | durable | permanente`, durée de l'effet ; ≠ `intensite`, qui
   oriente la force), `scenarios`, `variables_hint`, `variables_hint_count` (défaut 2,
@@ -639,7 +645,14 @@ python3 generator/inject_custom_events.py --idea '{"id": "...", ...}' --json [--
 
 ### `inject_custom_signals.py` 🔁 🧩 — injecter des signaux faibles
 
-*Nov. 2026 : champs de file ajoutés par « et si ? » — `impacts_imposes`, `date_imposee`, `via_matrice_impose` (valeurs forcées), `contraintes` (faits transmis à l'IA : « FAITS À RESPECTER … ») et `zone_hint` (lieu). Options : `--dry-run`, `--idea <id>`, `--json`.*
+*Nov. 2026 : champs de file ajoutés par « et si ? » — `impacts_imposes`, `date_imposee`, `via_matrice_impose` (valeurs forcées), `contraintes` (faits transmis à l'IA : « FAITS À RESPECTER … ») et `zone_hint` (lieu). Options : `--dry-run`, `--idea <id>`, `--json`. Plus d'entrée GUI directe depuis U4k (22 nov.) : l'étape ③ d'« et si ? » l'appelle.*
+
+**Chiffres des contraintes** (U4i, 22 nov.) : consigne « reprendre tels quels les chiffres des
+contraintes » ; `controle_chiffres()` relance la rédaction si `section7_annotation` ou
+`contexte_injection` contient un nombre absent de l'idée et des contraintes (années 19xx-21xx,
+nombres collés à un nom et forces signées ignorés ; les deux bornes d'une plage comptent).
+`controle_chiffres_trajectoire()` (U4i2) : aucun nombre hors années dans `evolution` et
+`evenement_cle`.
 Signaux de `signaux_custom/queue.yaml` → fiches variables (`signal_to_state` pour les
 6 scénarios + annotation section 7), registre `registre_evenements.md`, fiche d'audit
 `signaux_custom/{slug}.md` (sections « Idée source », « Trajectoire injectée »,
@@ -682,7 +695,10 @@ python3 generator/inject_custom_signals.py [--dry-run]
   `for f in variables/*.md; do n=$(grep -c '^```' "$f"); [ $((n % 2)) -ne 0 ] && echo "$f : $n"; done`
   — puis `.bak` et ajouter la fence de fermeture en fin de fichier.
 
-### `idees_vers_queue.py` 🔁 — texte libre → entrées de file
+### `idees_vers_queue.py` 🔁 🗄️ — texte libre → entrées de file (terminal seulement)
+Depuis U4r (22 nov.), le GUI ne l'appelle plus : le bouton « ✨ Compléter les autres champs » et
+la route `/api/idees/proposer` sont supprimés (une idée en texte libre passe par ✨ Proposer
+d'« et si ? »). Le script reste utilisable en terminal ; son sort est au backlog (B9).
 ```bash
 python3 generator/idees_vers_queue.py --type signal --texte "…"
 python3 generator/idees_vers_queue.py --type evenement --fichier idees.txt
@@ -692,18 +708,14 @@ Un appel IA : découpe en idées, description reformulée, `id`, variables (1-4)
 persistance, et selon le type `zone_hint` / `annee_apparition` ou `portee`,
 `date_approximative`, `intensite`, `scenarios`. Contrôles signalés par ⚠ (variables,
 `id` unique, bornes ; ⚠ « ressemble plutôt à un événement »). **N'écrit jamais dans
-la file.** Dans le GUI : bouton **« ✨ Compléter les autres champs »** sous la
-Description des formulaires « Injecter des signaux faibles » et « Injecter des
-événements » (`POST /api/idees/proposer`) ; plusieurs idées → une carte par idée ;
-« ↶ Rétablir mon texte ». Sur un texte très court, la description peut s'étoffer :
-relire.
+la file.** Sur un texte très court, la description peut s'étoffer : relire.
 
 ### Autres outils de la chaîne entités
 
 | Outil | Rôle | Commande |
 |---|---|---|
 | `enrich_minimal.py` 🔁 🧩 | Enrichit les fiches `statut: officialise_minimal` (responsabilités, description, tensions, localisation, impacts, relations), réciprocité en fin de run. Plus aucune fiche minimale au 2 août. | `--scenario NOM` \| `--all` \| `--slug SLUG`, `--limit N`, `--auto-cycle`, `--skip-reciprocite`, `--resoudre-conflits [--bascule-en-opposition]`, `--dry-run` |
-| `extract_phantom_slugs.py` 🔁 🧩 | Slugs cités mais inexistants → rôles générés → `entites_custom/queue.yaml` | `--source all\|enrich\|validate`, `--report PATH`, `--dry-run` |
+| `extract_phantom_slugs.py` 🔁 🧩 | Slugs cités mais inexistants → rôles générés → `entites_custom/queue.yaml` (puis « Traiter la file des entités (fantômes) ») | `--source all\|enrich\|validate`, `--report PATH`, `--dry-run` |
 | `requeue_needs_review.py` 🔁 🧩 | Remet `entites_custom/needs_review.yaml` en file | `[--dry-run]` |
 | `undo_custom.py` 🔁 🧩 | Retire entités, instances, événements, event_instances ou signaux avec leurs dépendances (`.bak`) ; simulation par défaut | `--slug SLUG --type TYPE --generalisation yes\|no [--execute]` ; `--type signal` ; sans argument : `evenements_custom/undo_queue.yaml` |
 | `audit_instances_manquantes.py` 🔁 | Instances prévues (`scenarios_instances`) absentes du disque : désaccord de slug / entité entière suspecte (`--seuil-absolu 3`, `--seuil-suspect 0.5`) / échec ponctuel (motif cherché dans `gui/logs/`) | lecture seule |
@@ -1122,8 +1134,12 @@ flux RSS (champ rss)   ─► 📰 veille_rss_api.py    ─► (même dossier)  
   la main), **✨ Envoyer vers « et si ? »** (depuis le 7 nov 2026) : crée une hypothèse (type signal
   ou événement) dans `et_si/hypotheses.yaml` ; le candidat passe au statut `en_hypothese`
   (« ✓ Envoyé vers « et si ? » … ») ; suite dans l'onglet « Et si ? » (simuler → décider →
-  injecter). L'ancien bouton « Préparer l'entrée de queue » est remplacé (code conservé
-  jusqu'à l'étape 5). Statuts : `a_trier`, `ecarte`, `en_queue`, `en_hypothese`.
+  injecter). **Date d'observation imposée** (U4q, 22 nov.) : l'année de « observé … » (et le
+  mois pour un événement, si la date est de la forme `2026-03`) part comme date imposée, comme
+  depuis un article ; ⚠ « date imposée : … (l'IA proposait …) » en cas d'écart ; un signal reste
+  borné à 2026-2097 ; sans date lisible, rien ne change. L'ancien bouton « Préparer l'entrée de
+  queue » et son code sont supprimés (U4r). Statuts : `a_trier`, `ecarte`, `en_queue`,
+  `en_hypothese`.
 
 **Routine** : 1. préparer le prompt (Aperçu décoché) → 📋 Copier → coller dans 2-3 IA
 → déposer chaque réponse ; 2. livres si nouveaux ; 3. flux RSS (Lister d'abord) ;
@@ -1235,12 +1251,16 @@ files d'injection.
 - **Pour un signal** : les options payantes de l'étape ① (Lecture IA, Passe exhaustive,
   Nouveau tirage) sont inutiles ; le titre du rapport devient « Faits imposés au récit du signal » (U3ae), et les étapes ④ et ⑤
   sont masquées (parcours en 3 étapes, U3af).
-- ⚠ L'IA peut paraphraser les chiffres des `contraintes` : relire le signal injecté.
+- Chiffres des `contraintes` d'un signal : repris tels quels depuis U4i (consigne + contrôle à
+  l'injection, §3) ; relire quand même le signal injecté.
 - **Accès directs fermés** (U3ai, U3bf) : l'ancien formulaire Promouvoir et l'écran Édition
   « Injecter un événement depuis un article » n'existent plus ; les routes
-  `/api/edition/articles` et `/api/edition/injecter_evenement` sont supprimées. Restent, repliés
-  dans « Outils directs (ancien, avancé) » : Créer des entités, Injecter des événements,
-  Injecter des signaux faibles (leurs files se remplissent à la main).
+  `/api/edition/articles` et `/api/edition/injecter_evenement` sont supprimées. **Outils directs
+  retirés** (U4k, 22 nov.) : « Injecter des événements » et « Injecter des signaux faibles » ne
+  sont plus dans le menu ; « Créer des entités » devient « Traiter la file des entités
+  (fantômes) » (Entretien, §3). Les routes `/api/yaml/append` et `/api/idees/proposer` et
+  l'assistant « ✨ Compléter les autres champs » sont supprimés (U4r) ; un formulaire de file qui
+  réapparaîtrait refuse l'ajout.
 
 #### Les quatre entrées
 | Entrée | Types | Détail |
@@ -1329,9 +1349,13 @@ faible du vault ne doit l'annoncer.
 - **Contraintes vides retirées** (U4d6, 21 nov.) : une contrainte qui n'est qu'une date (« En
   2058. », « vers 2058 ») ou la ligne « Scénarios : … » est retirée du bloc (⚠ « contrainte
   sans fait retirée »).
-- **⚠ Relire le bloc proposé** : ✨ Proposer donne souvent la même force partout (ajuster les
-  forces par scénario si les mondes absorbent l'élément différemment). Retirer les domaines dont
-  l'effet ne dure pas.
+- **Forces par scénario** (U4o, 22 nov.) : le prompt de ✨ Proposer explique le dictionnaire
+  `delta_level` (intensité NETTEMENT différente, scénarios de l'hypothèse seulement, justifié) ;
+  un écart de 3 points au plus est ramené à une seule force, la plus forte, avec ⚠ (U4t, 2 déc.).
+  Retirer à la main les domaines dont l'effet ne dure pas.
+- **Acteurs propres à un monde** (U4l, 22 nov.) : un nom d'instance qui n'existe pas dans tous
+  les scénarios de la wild card est une **erreur** (Proposer, Vérifier) ; ⚠ dans les cartes ⚡.
+  Désigner l'acteur par sa fonction, ou limiter les scénarios.
 - **① Simuler** : lecture IA et Passe exhaustive **lancées d'office** (cases ignorées, payant).
   Avant tout calcul, **contrôle des règles de lore** : un appel IA par scénario qui a des règles
   (`_tous` + scénario + zones en quarantaine), cache `generator/state/et_si_regles_lore.json` ;
@@ -1341,15 +1365,23 @@ faible du vault ne doit l'annoncer.
   de 15 en Large 3 (fusion, reference : 207 fiches, 14 lots, 7 min 35 s) : **≈ 15 min** pour une
   wild card sur 2 scénarios (2 h pour Shackleton, quand le tier tournait sur Large 4) ; suivre
   l'avancement avec l'heure de `generator/state/et_si_exhaustif.json` (réécrit après chaque
-  lot), ne pas relancer.
-- **② Adopter** : refusé si la dernière simulation n'a pas eu de Passe exhaustive.
+  lot), ne pas relancer. Mesure réelle du 2 déc. : Zéro-R sur les **6** scénarios, 858 fiches,
+  ≈ 40 min (lignes `[passe exhaustive] <scénario>…` dans la sortie).
+- **② Adopter** : refusé si la dernière simulation n'a pas eu de Passe exhaustive (cas
+  impossible depuis le GUI, qui lance la Passe d'office ; garde-fou pour le terminal).
 - **③ Injecter** : l'entrée porte `wild_card_impose: true` (§3, `inject_custom_events.py`).
 - **⑤ À la main** (U4e, 21 nov.) : le brouillon de « 📜 Règle de lore » s'ouvre sur une règle
   **« fait établi »** proposée d'office (`<id>_fait_etabli`, gravité `a_relire`, termes = noms
   propres du nom de l'hypothèse, ou le nom entier ; message : fait du monde depuis l'année ; le
-  nier ou le dire hypothétique après est faux ; avant, personne ne le connaît). À relire, puis
-  « Ajouter la règle » ; une fois dans `lore_regles.yaml`, elle protège aussi le monde contre les
-  wild cards suivantes (contrôle des règles de lore).
+  nier ou le dire hypothétique après est faux ; avant, personne ne le connaît ; nom entre
+  guillemets depuis U4s). Une règle par scénario de la wild card (6 blocs pour « tous ») ; les
+  contraintes suivent en commentaires « à transformer si besoin ». À relire, puis « Ajouter la
+  règle » ; une fois dans `lore_regles.yaml`, elle protège aussi le monde contre les wild cards
+  suivantes (contrôle des règles de lore).
+- **Vu en réel de bout en bout** le 2 déc. (Zéro-R, branche jetable `test-u4`) : forces 25-35
+  conservées exactement dans les 6 fiches, `mode: rupture`, `wild_card: true`, `validate.py`
+  valide, étape ④ (49 fichiers), étape ⑤ ; injecter une wild card change le lore pour de bon :
+  tester sur une branche jetable (« Essayer une écriture sans la garder »).
 - **Badge ⚡** (U4e) : « ⚡ Nom (date) » dans la liste des hypothèses, « · ⚡ wild card · » dans
   l'en-tête de la fiche.
 - **Saturation** : une variable déjà près de 100 ne monte plus (Shackleton, géopolitique en
@@ -1378,18 +1410,25 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
    par « Plan », « Programme », « Projet », « Stratégie », « Débat », « Réforme »… sans verbe
    d'accomplissement (adopté, lancé, voté, signé…), dont la citation est tronquée (« [...] »,
    « … ») ou qui sont une statistique de tendance (évolution chiffrée + durée : « a chuté de
-   45 % en une décennie »). Le libellé dit toujours « plan / projet / débat », même pour
-   une statistique ou une citation tronquée : seul le motif compte. Les réponses de l'IA
-   varient : relancer la détection peut faire revenir un événement écarté (par exemple
-   avec une citation entière cette fois).
+   45 % en une décennie ») ; libellé « écarté (pas un événement) » + motif (U4p). **Incises**
+   (U4m, 22 nov.) : l'IA classe chaque événement `detaille` ou `incise` ; un événement à peine
+   mentionné (incise) est écarté avec son motif. **Anachronismes** (U4m) : la description doit
+   être écrite à la date de l'événement ; « aujourd'hui », « actuellement », « désormais », « de
+   nos jours », « à présent », « à ce jour », « depuis lors » ou une année postérieure donnent un
+   ⚠ (champ `anachronismes`). Les réponses de l'IA varient : relancer la détection peut faire
+   revenir un événement écarté (par exemple avec une citation entière cette fois).
 2. Choisir l'événement (bouton radio). Année et mois se **verrouillent** sur lui ; case
-   « forcer la date » pour les déverrouiller (la date reste bornée par l'article).
+   « forcer la date » pour les déverrouiller (la date reste bornée par l'article). Un événement
+   sans mois connu prend « (mois inconnu) » : la date envoyée est l'année seule (U4p, plus de
+   « 2061.01 » inventé). Une citation déjà entre guillemets n'en reçoit pas une seconde paire.
    Un événement « déjà connu » **bloque** « Proposer » tant que la case « créer quand même
    un doublon (effets cumulés) » n'est pas cochée.
 3. **Proposer** (un appel IA, rien d'écrit) : le bloc YAML a la citation exacte de
    l'article en **première contrainte** (donc fait imposé : transmise à l'IA d'injection et
    contrôlée sur le récit), avertissement « citation de l'article ajoutée aux faits
-   imposés ». 4 contraintes au maximum (celles de l'IA sont retirées au besoin).
+   imposés ». 4 contraintes au maximum (celles de l'IA sont retirées au besoin). **Forces
+   plafonnées** (U4n, 22 nov.) : un événement d'article (hors wild card et signal) a 3 impacts
+   au plus, de force 12 au plus (⚠ si ramené) ; consigne « fait local ou régional ».
 4. **Vérifier**, **Ajouter à hypotheses.yaml**, puis le parcours ①→③ (simuler, décider,
    adopter, injecter). Le scénario est imposé par l'article. **Lecture IA inutile** pour
    un simple événement d'article : elle ne sert qu'à l'étape ④ (fiches d'entités touchées).
@@ -1398,7 +1437,8 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
    dans `articles/<scénario>/*.md` (un seul article doit la contenir) et donne à l'IA le
    **passage de l'article** : paragraphe de la citation, précédent et suivant, 2 800
    caractères au plus (U3s ; terminal de Flask : ligne `[contexte article] <fichier>
-   (paragraphe n/N)`). Consignes ajoutées quand ce passage est fourni : description
+   (paragraphe n/N)` ; titre lu dans le premier titre du corps avant le nom de fichier, lignes
+   `---` ignorées, U4p). Consignes ajoutées quand ce passage est fourni : description
    sobre sur l'événement choisi seul, à sa date (U3t, U3y) ; ni scène, ni dialogue, ni
    paroles prêtées à un personnage hors passage, ni date plus précise, ni chiffre, lieu,
    acteur ou sigle absent du passage ; jamais le nom d'un scénario dans la description ou
@@ -1421,7 +1461,7 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
    s'écartent de la description sont reformulés (U3ab) ; le fait `[ARTICLE]` n'est plus
    contrôlé (U3ac). Une relecture systématique n'est plus nécessaire ; rester attentif au
    ⚠ affiché, à `localisation` (`extract_localisation.py` s'est trompé une fois sur un
-   quartier de Genève) et aux **impacts** (6 variables, forces 15-22 pour un fait local).
+   quartier de Genève) et aux **impacts** (plafonnés à 3 impacts de force 12 depuis U4n).
    Corriger à la main si besoin, puis `validate.py`. Vérifier qu'un détail vient de l'article :
    `grep -o -i -E "terme1|terme2" articles/<scénario>/<fichier>.md` (attention aux pluriels).
 Limites connues : un événement de mars 2098 pèse très peu sur les chiffres de 2098 (le
@@ -1442,6 +1482,19 @@ python3 generator/hypothese_depuis_texte.py --verifier < bloc.yaml
 python3 generator/hypothese_depuis_texte.py --ajouter --json < bloc.yaml
 ```
 Option `--wild-card` (case « ⚡ wild card » du panneau) : voir « Wild cards » plus haut.
+
+**Contrôles de ✨ Proposer et de Vérifier** (22 nov. – 2 déc.) :
+- **scénario nommé** (U4s) : un nom de scénario dans le nom, la description ou une contrainte
+  est une **erreur** (« Ajouter » refuse) : ces textes sont imposés dans TOUS les scénarios de
+  l'hypothèse. Slug (`new_sustainability`) ou slug avec espaces (« policy reform ») ;
+  `breakdown` et `reference` seulement entre parenthèses ou après « scénario » / « monde ». Un
+  écart entre scénarios passe par `delta_level` ou `polarite` par scénario. Les hypothèses déjà
+  dans le fichier ne sont pas touchées ;
+- **polarités** (U4j) : seulement les scénarios couverts (⚠ sinon) ;
+- **forces par scénario** (U4o, U4t) : voir « Wild cards » ; un dictionnaire proposé pour un
+  signal est ramené à sa plus forte valeur ;
+- **suffixe d'id** (U4p) : un id qui finit par une année différente de la date est réaligné
+  (`…_2098` daté 2097 → `…_2097`, `_2` si pris), avec ⚠.
 
 **✏️ Modifier une hypothèse existante** (U4h, 21 nov.) : ligne au-dessus du bloc, liste des
 hypothèses + **« Charger »** : le bloc arrive tel qu'écrit dans le fichier (commentaires
@@ -1803,14 +1856,19 @@ python3 generator/fiche_au_passe.py --slug <slug> --apply                       
   Galles, Irlande du Nord) ; homonymes possibles (Santa Cruz, Sucre, Perth, Medina).
 
 ### Essayer une écriture sans la garder
-Commit propre, `git checkout -b essai`, ② ③ ④ dans le GUI, contrôles (`git diff`),
-puis `git checkout -- .`, suppression des nouveaux fichiers (fiche d'événement,
-check-list, journaux d'application : voir `git status`), `git checkout main`,
-`git branch -D essai`. Variante employée le 31 oct 2026 (branche `test-s30`, deux
-hypothèses à la suite) : `git add -A && git commit -m "… (jetable)"` sur la branche
-après chaque hypothèse (diff lisible de la suivante), puis `git checkout main`
-(dépôt propre, rien ne reste), `git branch -D essai` une fois les constats notés. Pour **voir** seulement un rapport : simuler sans IA et ne pas
-adopter.
+Commit propre, `git checkout -b essai`, ① → ⑤ dans le GUI, contrôles (`git diff`). Pour
+revenir (procédure du 2 déc. 2026, branche `test-u4`) :
+1. `git add -u` puis `git commit -q -m "… (jetable)"` sur la branche : enferme les fichiers
+   **suivis** modifiés. **Jamais `git add -A`** : il commiterait aussi les fichiers non suivis
+   gardés exprès (`documentation/Old/*`), qui seraient effacés du disque au retour sur main ;
+2. `git checkout main` ;
+3. `git status --porcelain` : les fichiers non suivis créés par le test (`evenements/<id>.md`,
+   `event_instances/<id>_*.md`, rapports `documentation/need_action/et_si_<id>*.md`,
+   `generator/state/et_si_application/<id>*.json`) restent sur le disque : les supprimer par
+   leur nom (`rm`) ;
+4. `git branch -D essai`, puis `validate.py` (mêmes compteurs qu'avant le test).
+Les `.bak` du test (ignorés par git) peuvent rester. Pour **voir** seulement un rapport :
+simuler sans IA et ne pas adopter.
 
 ### Outils unitaires d'application
 Aperçu par défaut, `--apply` pour écrire ; refus si l'état actuel n'est pas celui
@@ -2131,10 +2189,11 @@ Le panneau gauche est organisé en sections (génération, entités — créatio
 nettoyage, Relations & lore, géographie — construction / diagnostic, validation,
 simulateur…). Chaque entrée décrit ses options ; le formulaire se construit seul.
 
-**Menu (U3ap, 14 nov.)** : groupes ① **Ajouter au monde** (« Simulateur « et si ? » » ; « Outils
-directs (ancien, avancé) » replié : Créer des entités, Injecter des événements, Injecter des
-signaux faibles) · ② **Sources** (Veille 🔭 et les 6 outils monde réel) · … · ④ **Entretien**
-(replié). Aucun script ne disparaît.
+**Menu (U3ap, 14 nov. ; U4k, 22 nov.)** : groupes ① **Ajouter au monde** (« Simulateur « et
+si ? » ») · ② **Sources** (Veille 🔭 et les 6 outils monde réel) · … · ④ **Entretien** (replié ;
+contient « Traiter la file des entités (fantômes) » après « Extraire les slugs fantômes »). Le
+groupe « Outils directs » n'existe plus : « Injecter des événements » et « Injecter des signaux
+faibles » ont quitté le menu (scripts toujours lancés par « et si ? » ou en terminal).
 
 | Clé d'une entrée / option | Effet |
 |---|---|
@@ -2156,8 +2215,8 @@ signaux faibles) · ② **Sources** (Veille 🔭 et les 6 outils monde réel) ·
 - Un champ texte vide n'envoie pas son option : le script retombe sur sa config
   (ex. un vieil `angle_specifique` resté dans `config.yaml`).
 - « Édition brute » recharge le fichier depuis le disque à chaque bascule.
-- « Ajouter à la queue » refuse une entrée à champ requis vide et ne s'envoie qu'une
-  fois.
+- Aucun formulaire n'écrit plus dans une file `queue.yaml` (U4k, U4r) : si un formulaire de
+  file réapparaissait, « Ajouter à la queue » afficherait un refus.
 - Les scripts tournent sans clavier (stdin fermé) : pas de mode interactif depuis
   le GUI.
 
@@ -2224,7 +2283,7 @@ Statut « Traités » pour le retrouver).
 | `/api/config` GET/POST | `config.json` (fusion des clés imbriquées). |
 | `/api/scripts`, `/api/script/<id>` | Panneau de scripts. |
 | `/api/run` POST, `/api/stream/<run_id>`, `/api/stop/<run_id>`, `/api/status` | Lancer (`{script_id, args, force_llm_override}`), suivre (SSE), arrêter. |
-| `/api/yaml` GET/POST, `/api/yaml/form`, `/api/yaml/append` | Lire / écrire un fichier du vault (texte brut, `.bak`), formulaire, ajout à une file (l'en-tête de commentaires de la file est conservé). |
+| `/api/yaml` GET/POST, `/api/yaml/form` | Lire / écrire un fichier du vault (texte brut, `.bak`), formulaire. `/api/yaml/append` et `/api/idees/proposer` supprimées (U4r, 22 nov.). |
 | `/api/slugs` | Listes pour `slug_select`. |
 | `/api/review`, `/api/dashboard` | Revue, statistiques. |
 | `/api/carte/*` | Carte (`routes_carte.py`) ; restent dans `app.py` : `generer_zone_topdown`, enrichissement des zones, `creer_zone_vide`, et la route dormante `appliquer_zone_topdown_suspecte` (aucun bouton). |
@@ -2249,7 +2308,8 @@ Statut « Traités » pour le retrouver).
 - **Chemins** : `pipeline_dir` (= `generator/`) ≠ `vault_root` (racine) ; `geographie/`
   est sous `vault_root`. Premier suspect en cas de bug de chemin.
 - **Patchs JS** : le node de l'iMac est trop ancien pour vérifier `app.js` entier
-  (`||=`) ; vérifier le code ajouté seul.
+  (`||=`) ; les patchs testent d'abord l'`app.js` d'origine et sautent le contrôle (« · node
+  trop ancien ») s'il échoue aussi, au lieu de bloquer (U4r).
 - **`confirm()` bloqué** : certains navigateurs ignorent les fenêtres `confirm()` ; un bouton
   qui ne répond pas, sans message, en est le suspect n° 1. Les boutons du parcours « et si ? »
   utilisent `armer2()` (deux clics) ; les `confirm()` des onglets Carte, Lore, Chantiers… sont
