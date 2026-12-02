@@ -43,6 +43,7 @@ import dynamique as dyn
 import simuler_et_si as se
 
 FORCE_MAX = 25
+ECART_MIN_PAR_SCENARIO = 3   # U4t : écart (points) au-dessous duquel une force par scénario devient un nombre
 SIGNAL_FORCE_MAX = 10   # plafond d'un signal (inject_custom_signals.py)
 DUREE_MAX = 30
 MAX_IMPACTS = 8
@@ -352,7 +353,13 @@ def normaliser_proposition(brut, variables, ids_pris, wild=False):
                     s_max = max(vals, key=vals.get)
                     av.append(f"{var} : aucune force à {fmin} au moins -> {s_max} porté à {fmin}")
                     vals[s_max] = fmin
-                force = vals if len(set(vals.values())) > 1 else next(iter(vals.values()))
+                fort, faible = max(vals.values()), min(vals.values())
+                if len(vals) > 1 and 0 < fort - faible <= ECART_MIN_PAR_SCENARIO:   # U4t
+                    av.append(f"{var} : forces par scénario presque égales ({faible} à {fort}) "
+                              f"-> une seule force, {fort}")
+                    force = fort
+                else:
+                    force = vals if len(set(vals.values())) > 1 else next(iter(vals.values()))
         else:
             try:
                 force = int(round(abs(float(dl))))
