@@ -190,6 +190,9 @@ def entree_entite(brut):
     if a_.isdigit():
         idee["annee_debut"] = int(a_)
     scen = brut.get("scenarios")
+    if isinstance(scen, str):   # U4v : une liste d'un seul scénario est écrite en chaîne
+        scen = ([] if scen.strip().lower() in ("", "tous", "all")
+                else [s for s in re.split(r"[,\s]+", scen.strip()) if s])
     if isinstance(scen, list) and scen:
         idee["scenario_hint"] = [str(s) for s in scen]
     return idee
