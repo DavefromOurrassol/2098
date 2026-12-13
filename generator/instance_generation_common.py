@@ -497,6 +497,48 @@ def _sauver_reponse_brute(text):
         return f"(non sauvegardée : {e})"
 
 
+# U4u (2 déc 2026) : instance imbriquée sous une clé ({"instance": {...}})
+CHAMPS_INSTANCE_U4U = ("nom", "role_dans_scenario", "description_journalistique",
+                       "impact_local", "impact_systemique_global", "trajectoire")
+
+
+def deballer_instance(data):
+    """Si la racine de la réponse n'a pas les champs d'une instance, cherche (3 niveaux au
+    plus) le sous-objet qui en porte le plus et le renvoie, complété des autres clés de la
+    racine. Retourne (données, chemin) ; chemin = None si rien n'a été changé."""
+    if not isinstance(data, dict):
+        return data, None
+
+    def score(d):
+        return sum(1 for k in CHAMPS_INSTANCE_U4U if k in d)
+
+    if score(data) >= 2:
+        return data, None
+    meilleur, chemin, best = None, None, 1
+    pile = [(data, [])]
+    while pile:
+        d, ch = pile.pop()
+        if len(ch) >= 3:
+            continue
+        for k, v in d.items():
+            enfants = ([(v, ch + [str(k)])] if isinstance(v, dict) else
+                       [(it, ch + [f"{k}[{i}]"]) for i, it in enumerate(v)
+                        if isinstance(it, dict)] if isinstance(v, list) else [])
+            for sous, ch2 in enfants:
+                s = score(sous)
+                if s > best:
+                    meilleur, chemin, best = sous, ch2, s
+                pile.append((sous, ch2))
+    if meilleur is None:
+        return data, None
+    resultat = dict(meilleur)
+    tete = chemin[0].split("[")[0]
+    for k, v in data.items():
+        if k != tete and k not in resultat:
+            resultat[k] = v
+    return resultat, " > ".join(chemin)
+
+
 # ---------------------------------------------------------------------------
 # Construction du prompt
 # ---------------------------------------------------------------------------
@@ -1428,10 +1470,15 @@ def process_entity_scenario(client, entity_fm, scenario, force=False, dry_run=Fa
     # accepté quoi qu'il arrive -- si le 2e essai échoue aussi, le champ
     # reste vide (comme avant ce correctif), mais retry_signes_distinctifs
     # tracé dans le frontmatter le rend visible plutôt que silencieux.
+    instance_data, _chemin_u4u = deballer_instance(instance_data)   # U4u
+    if _chemin_u4u:
+        print(f"\n     ⚠ réponse IA imbriquée sous « {_chemin_u4u} » : "
+              f"instance extraite (U4u)", end="")
     retry_signes = False
     if not (instance_data.get("signes_distinctifs") or "").strip():
         try:
             instance_data_retry = _retry_with_signes_distinctifs_feedback(client, prompt)
+            instance_data_retry, _ = deballer_instance(instance_data_retry)   # U4u
             if (instance_data_retry.get("signes_distinctifs") or "").strip():
                 instance_data = instance_data_retry
             retry_signes = True
@@ -1447,6 +1494,12 @@ def process_entity_scenario(client, entity_fm, scenario, force=False, dry_run=Fa
                                 injection_custom=injection_custom)
     if issues:
         print("✗")
+        if not any(instance_data.get(c) for c in
+                   ("nom", "role_dans_scenario", "description_journalistique")):   # U4u
+            _f_u4u = _sauver_reponse_brute(json.dumps(instance_data, ensure_ascii=False,
+                                                      indent=2, default=str))
+            print(f"     (réponse IA lue sans aucun champ attendu ; clés : "
+                  f"{sorted(map(str, instance_data))[:15]} ; sauvée dans {_f_u4u})")
         for i in issues:
             print(f"     - {i}")
         return {"status": "needs_review", "issues": issues, "instance_data": instance_data}
