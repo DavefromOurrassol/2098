@@ -2134,3 +2134,99 @@ sans nom de scénario.
 *Enseignement* : un test de bout en bout sur branche jetable trouve ce que les tests sur copie ne
 voient pas (U4s). Pour quitter la branche sans emporter les modifications : `git add -u` (jamais
 `-A`, qui commiterait `documentation/Old/` puis l'effacerait du disque au retour sur main).
+
+## Clos le 13 décembre 2026 — A1 terminé (Articles → « et si ? », carte S30, petits contrôles), U4u, U4v
+
+*Séance commencée le 2 déc (documents du 2 déc commités, `6670de1` ; bloc 1 sur `test-a1b1`),
+reprise le 13 déc (fin du bloc 1, bloc 2 et petits contrôles sur `test-a1b2`). Deux commits de
+développement poussés : `4124522` (U4u) et le commit U4v. `validate.py` : 0 erreur avant chaque
+commit. Les deux branches jetables sont supprimées ; `main` revenu à 616 entités, 832 instances,
+32 archétypes, 90 instances d'événements, 0 erreur. Aucun enrichissement du vault.*
+
+**Bloc 1 — Articles → « et si ? »** (branche `test-a1b1`, article
+`articles/fortress_world/20260826_185546_fortress_world_histoire_patrimoine_article_3janvier2098.md`,
+choisi avec `cherche_article_test.py` : 10 années seules, 6 incises, pas de Kharg-9).
+- **Critère « clé `titre` »** : aucun des 239 articles n'a de clé `titre` (diagnostic du script) ;
+  point sans objet. `[contexte article]` affiche le nom du fichier et le paragraphe (14/21).
+- **Détection (c, d)** : 8 événements ; 7 passés gardent l'**année seule** (2041 … 2096) ;
+  citations propres, sans double guillemet ; ⚠ « date relative » sur « Le 12 décembre dernier » ;
+  aucun ⚠ anachronisme (jamais vu, passé en A2).
+- **Événement (e, f)** : Projet Mnémosyne 2095 → ✨ Proposer (3 impacts 8 / 7 / 6, U4n),
+  simulation (± 0,1 point : variables à 91-96), adoption (portée régionale, intensité modérée),
+  liste ④ (Sauter 7 ; « Retiré : rien », normal), injection (`[contexte article]`, U3aa : mots
+  ajoutés « clandestin », « reliques » refusés puis corrigés ; 7 faits respectés ; localisation
+  `geneve_bunker`), fiche fidèle, ④ « Appliquer » en deux clics (5 fichiers, 0 erreur).
+- **Entité depuis la Lecture IA (b)** : « Collectif Mnémosyne — Nœud de Genève » → hypothèse
+  (id `collectif_mnemosyne_n_ud_de_geneve` : ligature mal traitée), adoption (étape ① sautée par
+  le panneau), injection : entité `collectif_mnemosyne_noeud_de_geneve` créée, **instance en
+  échec** (tous champs vides, deux appels) → U4u ; régénérée par `generate_instances.py
+  --injection-custom` (après `source ~/.zshrc`) : créée du premier coup, `geneve_bunker`.
+- **Signal (a)** : depuis l'article → `patrimonicide_institutionnel_2097` ; « un signal couvre
+  toujours les 6 scénarios » (refus de `scenarios: [fortress_world]`) ; texte rendu générique à la
+  main ; **enregistré ≠ relu** (nom, forces, durées, polarité de policy_reform) ; simulation des 6
+  scénarios (effets < 0,1) ; injection des 4 variables : contrôles U4i (chiffre « 70 » refusé
+  deux fois, 3ᵉ essai bon) ; `validate.py` 0 erreur.
+- **Entité « comme entité » (b)** : « Exécutif Militaro-Civil du Régime » refusé (existe déjà),
+  mais après l'appel IA ; « Musée des Souverainetés Territoriales de Genève-Bunker » : description
+  creuse corrigée à la main, `scenarios` réduit à fortress_world, **injection dans les 6
+  scénarios** (5 instances + 1 échec `ancrage_reel` recopiant le registre, contrôle légitime) →
+  U4v. Cause retrouvée par `git show a4ec83f:et_si/hypotheses.yaml` : `scenarios: fortress_world`
+  enregistré en chaîne, et l'entrée d'adoption sans `scenario_hint`.
+
+**Bloc 2 — carte S30** (branche `test-a1b2`).
+- Candidats : `scan_candidats_carte.py` (1 219 couples pays / zone).
+- **Niger** (`secession_niger_confederation_agadez_2071`, policy_reform) : Lecture IA + Passe
+  (124 fiches, 9 lots ; 8 obligatoires vérifiés, 1 confirmé). **Point 4 vu** : rapport ① avec
+  « Propositions sans objet, écartées (17) » distinct de « mal formées (20) ». **Point 3 vu** dans
+  le GUI : Sauter `2, 9, 99` → ✓ / –, « ⚠ numéro(s) absent(s) de cette liste : 99 », « Retiré de
+  l'entrée à l'injection : 1 élément(s) » (fait de zone). Injection (10 faits respectés,
+  `agadez`) ; ④ : partage du Niger à la main (tracés), donc pas de relocalisation ; ⑤ : phrase
+  obligatoire exacte sans « introuvable mot pour mot » ; les 5 citations « remplacées » étaient
+  rétrogradées en possible (cas non atteint → A2).
+- **Mali** (`secession_mali_mande_2074`) : 1er tirage, « partition » à une partie écartée ;
+  « Nouveau tirage » : `nouvelle_zone republique_federale_du_mande`. Liste ④ : création de zone en
+  ⚠ (« proposé par la lecture IA, absent de l'hypothèse ») → Inclure 4 ; Sauter hérité du Niger
+  (`2, 9`) corrigé en `2`. Fiche localisée par l'IA à Ségou (`sahel_occidental_dissident`, sous-zone
+  « à répartir ») : pas de relocalisation ; mise à la main dans la zone quittée
+  (`bloc_souverainiste_non_signataire`, `sed`) → **point 1 vu** : aperçu « → événement …
+  relocalisé : bloc_souverainiste_non_signataire → republique_federale_du_mande », puis
+  `localisation.zone: republique_federale_du_mande` écrit. **Point 5 vu** : Front Souverainiste
+  des Blocs Non-Signataires « disparu » (`annee_fin` 2074, 124 retraits de relations dans 63
+  fiches) ; ⑤ « ⏳ Fiches des entités disparues (au passé) : avant / après prêt ». **B4 vu** :
+  brouillon de règle de lore `front_souverainiste_des_blocs_non_signataires_disparu_2074`.
+
+**Petits contrôles** (même branche).
+- **U4t vu** : rouille du blé 2047 → quatre variables à écart ≤ 3 ramenées à une force (⚠), la
+  démographie (10 / 14) garde ses deux forces.
+- **U4j vu** : traité de transparence algorithmique 2060 (fortress_world, eco_communalism) :
+  polarités +1 / −1 limitées aux deux scénarios.
+- **Modifier puis resimuler (U4h) vu** : après Remplacer (date 2060 → 2061), le panneau revient à
+  ① avec « ⚠ hypothèse modifiée depuis la simulation : la resimuler » ; adoption acceptée après la
+  nouvelle simulation.
+- **U4v vu** : « Assemblée des Peuples du Mandé » (policy_reform) → « Instances (1 scénario(s)) »,
+  localisée dans `republique_federale_du_mande`.
+
+**U4u** (`patch_u4u_instance_imbriquee.py` ; `instance_generation_common.py`) :
+`deballer_instance()` — si la racine de la réponse n'a pas au moins deux champs d'instance, le
+sous-objet (3 niveaux au plus, dictionnaire ou liste) qui en porte le plus est utilisé, complété
+des autres clés de la racine ; ⚠ « réponse IA imbriquée sous « … » » ; appliqué aussi à la relance
+`signes_distinctifs` ; si aucun champ attendu n'est trouvé, la réponse lue est sauvée dans
+`gui/logs/llm_json_echec_*.txt` avec la liste de ses clés. Testé sur copie (4 cas) ; diagnostic
+non confirmé en réel (la régénération a réussi sans imbrication).
+
+**U4v** (`patch_u4v_scenarios_entite.py` ; `et_si_dossiers.py`, `entree_entite()`) : `scenarios`
+en chaîne (un scénario, ou plusieurs séparés par virgules / espaces) lu comme une liste →
+`scenario_hint` ; « tous » ou vide : comportement inchangé. 4 tests sur copie, vu en réel.
+
+**Outil** : `cherche_article_test.py` (lecture seule) — articles hors new_sustainability, par
+scénario : années seules, incises, Kharg-9 écarté, titre `# …` ou « (sans titre) », diagnostic
+des noms de fichiers et des clés d'en-tête.
+
+**Décisions** : A1 clos, règle « pas d'enrichissement avant A1 » levée ; **U4w** (une nouvelle
+entité ne couvre par défaut que son scénario de référence ; « Scénarios : » de l'idée imposé) ;
+**refonte du panneau « Et si ? »** demandée (B9) ; les défauts trouvés sont listés en B9.
+
+*Enseignement* : les tests de bout en bout ont trouvé deux défauts qui auraient faussé
+l'enrichissement (entité étendue aux 6 scénarios, bloc enregistré différent du bloc relu) et
+qu'aucun test sur copie n'avait vus. Un mécanisme rare (relocalisation) se teste en plaçant
+soi-même la donnée dans le cas voulu, sur branche jetable.

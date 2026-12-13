@@ -2,11 +2,12 @@
 
 *Mode d'emploi de l'état actuel : ce que fait chaque outil, quand l'utiliser,
 comment le lancer (GUI ou terminal), ses pièges. Mis au propre le 24 octobre 2026,
-mis à jour le 2 décembre 2026 (unification « et si ? » : porte unique pour
+mis à jour le 13 décembre 2026 (unification « et si ? » : porte unique pour
 événements, signaux et entités ; fiche d'article sans invention, suggestions, lot d'entités,
 accès directs fermés, U3aa → U3bf ; **wild cards** et force par scénario, U4a → U4g ;
 **modifier une hypothèse**, U4h ; **Mistral Large 3 fixé** pour les tiers « large » ;
-**contrôles de ✨ Proposer** et **Outils directs retirés**, U4i → U4t).
+**contrôles de ✨ Proposer** et **Outils directs retirés**, U4i → U4t ; tests réels de A1
+terminés, **instance imbriquée récupérée** U4u, **entité limitée à un scénario** U4v).
 Le récit des sessions (bugs trouvés, itérations, tests, versions successives) est
 dans `USER_MANUAL_HISTORIQUE.md` ; les chantiers ouverts dans `BACKLOG_ACTIF.md`.
 Les numéros de section (§2octies, §3quinquies…) sont stables : backlog et
@@ -580,7 +581,14 @@ python3 generator/generate_instances.py --entity SLUG --scenario fortress_world 
 - `--role` : nouveau rôle du **scénario de référence** ; `--consigne` : consigne d'un
   **autre** scénario (refusé sinon). Les deux exigent `--entity`, `--scenario`,
   `--force`.
-- `--injection-custom` : garde (ou crée) le bloc d'impact d'une instance custom.
+- `--injection-custom` : garde (ou crée) le bloc d'impact d'une instance custom. À utiliser
+  pour relancer une instance d'entité créée par « et si ? » qui a échoué (message « injectée
+  PARTIELLEMENT ») : `--entity <slug> --scenario <sc> --injection-custom`.
+- **Réponse IA imbriquée** (U4u, 13 déc 2026) : si l'IA range l'instance sous une clé
+  (`{"instance": {…}}`), elle est récupérée (⚠ « réponse IA imbriquée sous … ») ; si aucun champ
+  attendu n'est trouvé, la réponse lue est sauvée dans `gui/logs/llm_json_echec_*.txt` avec ses
+  clés (« réponse IA lue sans aucun champ attendu »). Commun à `generate_instances.py` et
+  `create_entities_and_instances.py` (`instance_generation_common.py`).
 - `--ancrage-temporel recent` : nouvelles instances dans les 1-3 prochaines années,
   ancrées dans `etat_du_monde_reel.md`.
 
@@ -1283,7 +1291,11 @@ files d'injection.
   rejeté · adopté, en attente d'injection · injecté.
 - **Étape ③, injecter** : `et_si_injecter.py` → `create_entities_and_instances.py --idea`
   (≈ 6-8 min : l'entité et ses instances), puis l'extraction de localisation est relancée une
-  fois si elle a échoué (U3ba, sinon ⚠). L'annulation d'une entité **déjà injectée** ne
+  fois si elle a échoué (U3ba, sinon ⚠). **Scénarios** : ceux de `scenarios` (liste, ou chaîne
+  « fortress_world » / « a, b » depuis U4v), sinon les 6. ⚠ En attendant U4w (backlog B9), ✨
+  Proposer écrit souvent `scenarios: tous` pour une entité : le corriger avant Vérifier. Une
+  instance en échec donne « injectée PARTIELLEMENT » (le statut affiche encore « injecté ») :
+  relancer `generate_instances.py --entity <slug> --scenario <sc> --injection-custom`. L'annulation d'une entité **déjà injectée** ne
   l'enlève pas du vault : `python3 generator/undo_custom.py`.
 - **Supprimer** des hypothèses d'entité **non injectées** (U3ax) : 
   `python3 generator/et_si_supprimer.py --id <id> [--apply]` (dry-run par défaut ; refuse une
@@ -1728,7 +1740,9 @@ rupture, une fiche injectée sans `mode: rupture`.
   le pays quitte (ni la cible, ni une sous-zone qui suit, ni une sous-zone à
   répartir), elle est remplacée par la cible après la carte réussie (ligne
   « → événement … relocalisé : A → B » dans l'aperçu ; `.bak_appliquer`). Carte en
-  échec : rien n'est relocalisé.
+  échec : rien n'est relocalisé. Vu en réel le 13 déc (Mali → `republique_federale_du_mande`).
+  Une fiche localisée dans une sous-zone « à répartir à la main » n'est **pas** relocalisée :
+  la corriger à l'étape ⑤.
 - **Bloc « Réciprocité »** de l'aperçu (31 oct 2026), quand des relations ou
   disparitions sont retenues : estimation de ce que changera
   `fix_alliances_oppositions.py` sur TOUT le scénario (même règle que
@@ -1869,6 +1883,13 @@ revenir (procédure du 2 déc. 2026, branche `test-u4`) :
 4. `git branch -D essai`, puis `validate.py` (mêmes compteurs qu'avant le test).
 Les `.bak` du test (ignorés par git) peuvent rester. Pour **voir** seulement un rapport :
 simuler sans IA et ne pas adopter.
+- **Relire un fichier de la branche après sa suppression** : `git log -g --oneline` (repérer le
+  commit « … (jetable) »), puis `git show <commit>:<chemin>` (lecture seule).
+- **Plusieurs hypothèses sur la même branche** : vider Sauter / Inclure entre deux hypothèses
+  (les champs gardent les numéros de la précédente).
+- **Tester un mécanisme rare** (relocalisation, fiche au passé) : placer soi-même la donnée dans
+  le cas voulu sur la branche (13 déc : fiche d'événement mise dans la zone quittée par `sed`).
+- Articles de test : `python3 generator/cherche_article_test.py` (lecture seule).
 
 ### Outils unitaires d'application
 Aperçu par défaut, `--apply` pour écrire ; refus si l'état actuel n'est pas celui

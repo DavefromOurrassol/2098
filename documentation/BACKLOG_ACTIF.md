@@ -1,19 +1,21 @@
 # Backlog actif — Ourrassol 2098
 
-*Ce qui reste ouvert, et seulement cela. Mis à jour le 2 décembre 2026 (séances du 22 nov et du
-2 déc : contrôles de ✨ Proposer U4i → U4p, Outils directs retirés U4k / U4r, date de la veille
-imposée U4q, **wild card testée de bout en bout** sur branche jetable, scénario nommé refusé U4s,
-écarts faibles ramenés U4t). Réorganisé le 31 octobre 2026 en trois parties : **A. Bugs et
-vérifications**, **B. Développement (nouvelles fonctionnalités)**, **C. Enrichissement de la
-base**. Règle actée le 31 oct, précisée le 22 nov : **pas d'enrichissement en volume (partie C)
-tant que A1 n'est pas fait** ; A2 est une liste de surveillance qui reste ouverte en permanence
-(les vérifications qui ne se provoquent pas y sont rangées, à cocher quand le cas se présente).*
+*Ce qui reste ouvert, et seulement cela. Mis à jour le 13 décembre 2026 (**A1 terminé** : blocs 1
+et 2 et petits contrôles éprouvés en réel sur deux branches jetables ; correctifs **U4u** (instance
+imbriquée) et **U4v** (entité limitée à un scénario) ; défauts trouvés par ces tests rangés en B9 ;
+décision **U4w** ; demande de **refonte du panneau « Et si ? »**). Réorganisé le 31 octobre 2026 en
+trois parties : **A. Bugs et vérifications**, **B. Développement (nouvelles fonctionnalités)**,
+**C. Enrichissement de la base**. Règle actée le 31 oct : pas d'enrichissement en volume tant que
+A1 n'était pas fait — **levée le 13 déc (A1 clos)** ; conseil : faire d'abord les correctifs
+« avant enrichissement » de B9 (U4w et l'écart relu / enregistré). A2 est une liste de
+surveillance qui reste ouverte en permanence (les vérifications qui ne se provoquent pas y sont
+rangées, à cocher quand le cas se présente).*
 
 *Les chantiers gardent leur numéro (S20, S24, #5…) : un même chantier peut avoir
 des points dans plusieurs parties, chacun est marqué de son numéro. Les points
 clos sont dans `BACKLOG_ARCHIVE.md` (à uploader seulement pour vérifier si un
 point a déjà été traité). Mode d'emploi : `USER_MANUAL_COMPLET.md` ; dernier état
-de session : `HANDOFF_02_DECEMBRE.md`.*
+de session : `HANDOFF_13_DECEMBRE.md`.*
 
 Légende : 🔴 à faire · 🟡 en cours · 👁 en surveillance (pas de correctif
 préventif, agir si le cas revient) · ⚪ idée sans calendrier.
@@ -26,56 +28,18 @@ préventif, agir si le cas revient) · ⚪ idée sans calendrier.
 handoffs). Reste à éprouver en réel ce qui n'a tourné que sur copie ou avec une IA
 simulée, et à surveiller des défauts qui dépendent de l'IA.*
 
-## 🟡 A1. Fonctions à éprouver en réel (S30, B9)
+## ✅ A1. Fonctions à éprouver en réel (S30, B9) — CLOS le 13 décembre 2026
 
-**Tests réels de S30** (détail dans `BACKLOG_ARCHIVE.md`) : le 31 oct sur
-`test-s30` (`reunification_ecosse_2070`, `occupation_bresil_2029` : étapes ① à ⑤,
-Sauter / Inclure, Carte, Remplacer / Ignorer) ; le 1er nov sur `test-s30b`
-(`chute_holdfast_2072` : **fiches des entités disparues** de bout en bout, contrôle
-des faits imposés vu en réel). **Wild card de bout en bout** le 2 déc sur `test-u4` (Zéro-R,
-détail dans l'archive). Les trois branches sont supprimées.
+Tout ce qui n'avait tourné que sur copie ou avec une IA simulée a été vu en réel (détail dans
+`BACKLOG_ARCHIVE.md`, section du 13 déc) : 31 oct (`test-s30`), 1er nov (`test-s30b`), 2 déc
+(wild card, `test-u4`), 13 déc (`test-a1b1` : Articles → « et si ? » ; `test-a1b2` : carte S30 et
+petits contrôles U4t, U4j, modifier puis resimuler, U4v). Toutes les branches sont supprimées ;
+`main` revenu à 616 entités, 832 instances, 32 archétypes, 90 instances d'événements, 0 erreur.
 
-Durée estimée de ce qui reste : ≈ 2 h, en deux blocs.
-
-**Bloc 1 — Articles → « et si ? » (≈ 1 h, sur le vrai vault ou une branche jetable)** :
-un article d'un **autre** scénario que new_sustainability, dont l'en-tête a une clé `titre` ;
-y vérifier :
-- a) le chemin **signal** depuis un article (non rejoué depuis le 11 nov) ;
-- b) une **entité** : « comme entité » (Articles) puis ajout, adoption, injection ; et une
-  entité de la Lecture IA jusqu'à l'injection ;
-- c) **U4m** : incises écartées (vu sur Kharg-9) et ⚠ anachronisme (jamais vu) ;
-- d) **U4p** : un événement sans mois garde l'année seule (« (mois inconnu) »), citation sans
-  double guillemet, titre de l'article dans `[contexte article]` ;
-- e) **U4n** : 3 impacts au plus, force 12 au plus ; fiche U3aa fidèle sans relecture ;
-- f) les boutons de l'étape ⑤ et « Appliquer » en double-clic.
-
-**Bloc 2 — S30, carte (≈ 45 min, branche jetable)** : une hypothèse avec `nouvelle_zone` ou
-zone vidée (candidats : `scan_candidats_carte.py`) :
-- **relocalisation de l'événement** : ligne « → événement … relocalisé » de l'aperçu ④, puis
-  `localisation.zone` de la fiche ;
-- **citations de la Passe** : les textes « citation inexacte, remplacée par la phrase de la
-  fiche » passent à l'étape ⑤ (✏️ Phrases à corriger) sans « introuvable mot pour mot » ;
-- **③ « Liste de l'étape ④ » avec les champs remplis** (✓ / –, « numéro(s) absent(s) »,
-  « Retiré de l'entrée à l'injection ») dans le GUI ;
-- **rapport ①** : ligne « Propositions sans objet, écartées » distincte de « mal formées » ;
-- **aperçu « au passé »** lancé par l'étape ④ (ligne « [contexte] hypothèse `<id>` … ») : il faut
-  qu'une entité disparaisse.
-
-**Petits contrôles (un appel IA chacun, rien d'écrit)** :
-- **U4t** : rejouer l'idée de la rouille du blé (2047, « Scénarios : new_sustainability,
-  policy_reform. ») dans ✨ Proposer : les forces 18 / 20 doivent devenir une seule force, avec ⚠.
-- **U4j** : une idée limitée à 2-3 scénarios où l'IA donne des polarités opposées : aucune
-  polarité hors des scénarios couverts.
-- **Modifier une hypothèse** (U4h) : une modification suivie d'une resimulation, puis adoption
-  (l'adoption doit refuser tant que la simulation est périmée). Le refus d'une hypothèse
-  **injectée** a été vu le 2 déc.
-
-Vu en réel le 2 déc et retiré de cette liste : adoption et injection d'une wild card (forces
-25-35 conservées, `wild_card: true`, `validate.py`), U4e (règle « fait établi », badge ⚡),
-U4o, U4l, contrôle des règles de lore, liste ④ avec ✓ / – et motifs, bloc « Réciprocité » trié
-par relation, U4q (sans écart à corriger). Sans objet : le refus d'adoption sans Passe (Passe
-forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est devenu sans objet
-(route retirée, U4r).
+Ce qui ne se provoque pas est passé en A2 (« À cocher quand le cas se présente ») : ⚠ anachronisme
+de l'extracteur (U4m) ; citation « remplacée par la phrase de la fiche » arrivant à l'étape ⑤.
+Sans objet : « titre de l'article dans `[contexte article]` » (aucun article n'a de clé `titre` ;
+le nom de fichier s'affiche, voir B9).
 
 ## 👁 A2. Défauts dépendant de l'IA — en surveillance
 
@@ -93,6 +57,12 @@ forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est
 - **S4** : JSON d'instances illisible (Mistral). `extraire_json()` est tolérant ; au
   prochain échec, lire `gui/logs/llm_json_echec_*.txt` avant de conclure à une
   troncature ; retry dédié seulement si fréquent.
+- **U4u, instance aux champs tous vides** (2 déc, Collectif Mnémosyne, fortress_world) : JSON lu
+  sans erreur, ≈ 1 500 tokens, mais nom / rôle / description / impacts vides, deux fois ; la
+  régénération a réussi du premier coup. Cause non confirmée (instance imbriquée sous une clé
+  supposée). Depuis U4u : un sous-objet portant les champs est récupéré (⚠ « réponse IA imbriquée
+  sous … ») ; sinon la réponse lue est sauvée dans `gui/logs/llm_json_echec_*.txt` avec ses clés.
+  Lire ce fichier au prochain cas.
 - **S9** : confusion slug de zone / slug d'instance (un cas le 4 août). Si cela
   revient : lister dans le prompt les slugs de zones à ne pas utiliser.
 - **S8** : `--min-shingle` fixé à 6 mots dans `detect_registre_leakage()` ; en
@@ -119,10 +89,9 @@ forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est
   phrase ajoutée à trois points sur quatre, sans fait inventé). Relire l'aperçu ;
   durcir la consigne si cela revient.
 - **B9 injection d'un événement tiré d'un article** : depuis U3aa → U3ac (14 nov), la
-  fiche **reprend la description de l'hypothèse** (tirée de l'article) au lieu d'être
-  inventée par l'IA ; `consequences` et `note_coherence` sont fixes, un contrôle ⚠ signale
-  les noms propres et sigles absents de l'article. David **ne relit pas** chaque fiche : à
-  confirmer en réel sur un prochain événement d'article (A1, bloc 1 e).
+  fiche **reprend la description de l'hypothèse** (tirée de l'article). **Vu en réel le 13 déc**
+  (Projet Mnémosyne 2095) : fiche fidèle, mots ajoutés par l'IA (« clandestin », « reliques »)
+  refusés à la validation puis corrigés. Reste à surveiller sur d'autres articles.
 - **B9 localisation des fiches injectées** : `extract_localisation.py` (mistral-small) a
   placé les arrestations des Grottes (Genève) en `afrique_continentale` / « quartier de
   la Jonction » à cause de « communautés sahéliennes » dans la description (corrigé U3u).
@@ -171,7 +140,12 @@ forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est
     2058. » retirée) ;
   - U4q : un ⚠ « date imposée : … (l'IA proposait …) » depuis la veille ;
   - #3 P20 : consigne « une personne ou entité nommée doit être représentée » de l'`image_prompt`,
-    quand le service d'images sera branché (B2).
+    quand le service d'images sera branché (B2) ;
+  - U4m : un ⚠ **anachronisme** de l'extracteur d'articles (jamais vu ; l'article d'histoire du
+    3 janvier 2098 n'en a donné aucun) ;
+  - S30 : une citation « citation inexacte, remplacée par la phrase de la fiche » **restée
+    obligatoire**, qui doit arriver à l'étape ⑤ (✏️ Phrases à corriger) sans « introuvable mot
+    pour mot » (13 déc : la phrase obligatoire exacte arrive bien sans ce message).
 - **Règle « fait établi » × 6** (2 déc, Zéro-R valable dans les 6 scénarios) : le brouillon de
   l'étape ⑤ montre six fois le même bloc. Normal si chaque bloc est sous son scénario
   (`lore_regles.yaml` est rangé par scénario) ; à vérifier à la prochaine wild card multi-scénarios
@@ -183,7 +157,17 @@ forcée dans le GUI). Le point S20 « `/api/yaml/append` garde l'en-tête » est
   discutables (« Dans le scénario new_sustainability, les Opérateurs… » à corriger dans une fiche
   qui nomme son scénario). À relire à l'étape ⑤ ; voir aussi le point du 21 nov plus haut.
 - **S25 Kharg-9** : encore sujet d'un article récent (constaté le 22 nov en cherchant un article
-  pour U4m). Mesure prévue avec C1.
+  pour U4m). Mesure prévue avec C1. Le 13 déc : 35 articles sur 144 (hors new_sustainability)
+  citent Kharg-9 (`cherche_article_test.py`).
+- **Lecture IA, propositions incohérentes entre elles** (13 déc, Niger) : une zone déclarée
+  « disparu » alors que la même lecture crée une région sous cette zone ; trajectoires lointaines
+  (Bureau des Territoires, Amazônia Viva). Sauter suffit (liste ④).
+- **Lecture IA, carte** (13 déc, Mali) : le 1er tirage a proposé une « partition » en une seule
+  partie au lieu d'une `nouvelle_zone` (écartée au contrôle) ; un « Nouveau tirage » a donné la
+  bonne forme. Voir le correctif proposé en B9.
+- **Contre-lecture de la Passe** (13 déc, Niger) : 8 obligatoires vérifiés, 1 confirmé ; les 5
+  « citation inexacte, remplacée par la phrase de la fiche » ont toutes été rétrogradées en
+  possible, donc absentes de l'étape ⑤.
 
 ## ⚪ A3. Écarts connus, laissés en l'état (décision du 31 oct)
 
@@ -289,17 +273,17 @@ En marge : *Global Trends 2040* comme grille de comparaison.
 
 ## ⚪ B4. Simulateur « et si ? » — options (S30, ex-S27.5)
 
-Le simulateur est terminé (manuel §3quinquies) ; ses tests réels sont en A1.
+Le simulateur est terminé (manuel §3quinquies) ; ses tests réels (A1) sont clos le 13 déc.
 - Homonymes (Santa Cruz, Sucre, Perth, Medina) ; synthèse haut niveau des
   hypothèses ; récit IA de `trace_injection.py` (repli sur le modèle).
 - **Wild cards** : cadrées et codées le 15 nov, restes faits le 21 nov (→ B9, U4a → U4h) ; derniers points en B9.
-- **Brouillon de règle de lore (étape ⑤)** : termes multiples **faits** (B4, 2-7 nov) ; à observer à la première hypothèse réelle qui fait disparaître une entité.
+- **Brouillon de règle de lore (étape ⑤)** : termes multiples **faits** (B4, 2-7 nov) ; **vu en réel le 13 déc** (Front Souverainiste disparu en 2074 : règle `…_disparu_2074`, gravité `a_relire`).
 - **Passe « équipe rouge »** : faire attaquer les hypothèses d'un scénario plutôt
   qu'en vérifier la cohérence (ex. « qu'est-ce qui ferait tomber Ergo-Wian en dix
   ans ? »), par l'IA ou des lecteurs aux profils variés. Inspiration : la série
   *Ces guerres qui nous attendent* (travaux de la Red Team Défense).
 
-## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 2 déc)
+## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 13 déc)
 
 *Principe : tout élément (événement, signal, entité) naît comme **hypothèse** dans
 `et_si/hypotheses.yaml`, puis ①simuler → ②décider → ③injecter → ④appliquer →
@@ -380,10 +364,84 @@ entités éprouvées le 14 nov (3 entités injectées, 2 par le lot).
   **U4q** : date d'observation de la veille imposée ; **U4s** : aucun scénario nommé dans le
   nom, la description ou une contrainte (défaut trouvé par le test du Zéro-R).
 
-**Ordre décidé (David, 7 nov)** : 1. éprouver les chemins ; 2. **entités** dans « et si ? »
-(**fait**) ; 3. **modes automatiques + wild cards** (**fait**) ; 4. **étape 5 : fermer** les
-accès directs (**fait**, Outils directs retirés le 22 nov). Reste : les vérifications de A1 et
-les chantiers ci-dessous.
+**13 déc — A1 clos, U4u, U4v** (détail dans l'archive) :
+- **U4u** (`instance_generation_common.py`) : instance imbriquée sous une clé récupérée ; sinon
+  réponse lue sauvée dans `gui/logs/` (voir A2) ;
+- **U4v** (`et_si_dossiers.py`) : `scenarios` écrit en chaîne (« fortress_world ») lu comme une
+  liste ; une entité limitée à un scénario n'a plus d'instances dans les 6. Vu en réel.
+
+**Ordre décidé (David, 7 nov)** : 1. éprouver les chemins (**fait**, A1 clos le 13 déc) ;
+2. **entités** dans « et si ? » (**fait**) ; 3. **modes automatiques + wild cards** (**fait**) ;
+4. **étape 5 : fermer** les accès directs (**fait**, Outils directs retirés le 22 nov). Reste :
+les défauts trouvés par les tests du 13 déc et les chantiers ci-dessous.
+
+### 🔴 Défauts trouvés par les tests du 13 décembre
+
+**À faire avant l'enrichissement (partie C)** — ils faussent ce qui sera écrit :
+1. **U4w — scénarios d'une nouvelle entité** (décision de David, 13 déc) : ✨ Proposer sort
+   `scenarios: tous` pour une entité, même avec une ligne « Scénarios : … » dans l'idée ou un
+   `scenario_ref` unique (Musée de Genève-Bunker depuis Articles, Assemblée du Mandé). À faire :
+   la ligne « Scénarios : » de l'idée est imposée (comme U4d5 pour les événements) ; **sans
+   indication, une entité ne couvre que son scénario de référence** (celui de l'article, ou
+   `scenario_ref`) ; l'étendre à la main si besoin. Fichiers : `hypothese_depuis_texte.py`, route
+   Articles → « comme entité » (`app.js` / `app.py`).
+2. **Ce qui est enregistré ≠ ce qui a été relu** (signal `patrimonicide_institutionnel_2097`) :
+   après correction du texte puis Vérifier / Ajouter, `hypotheses.yaml` contenait un autre nom
+   (raccourci), d'autres forces (10/10/8/10 → 10/8/6/7), d'autres durées, une autre persistance
+   et une polarité inversée (policy_reform +1 → −1), sans message clair : un nouvel appel IA a eu
+   lieu (relance U4i des signaux ?). L'utilisateur doit toujours voir et valider le bloc
+   réellement enregistré. Fichiers : `app.js` (Vérifier, Ajouter), route de vérification,
+   `hypothese_depuis_texte.py`.
+3. **Acteurs propres à un monde dans un signal** : un signal couvre toujours les 6 scénarios,
+   mais ✨ Proposer depuis un article de fortress_world a écrit « Forteresses souveraines », le
+   Pacte des Forteresses Souveraines (slug compris) dans la description et une contrainte.
+   Étendre `controle_acteurs_propres()` (U4l) aux signaux (erreur, comme pour une wild card).
+4. **Slug recopié dans les textes** par ✨ Proposer (`pacte_forteresses_souveraines`, deux fois
+   sur le même article) : refuser un slug (`[a-z]+_[a-z_]+` connu du vault) dans nom,
+   description, contraintes.
+5. **Contrainte inventée** sur un événement d'article (« L'événement se déroule dans le cadre du
+   pacte… » : lien absent de l'article). Pour un événement d'article, n'admettre en contraintes
+   que la citation et des faits présents dans le passage.
+6. **Description d'entité creuse** depuis Articles (« Située dans le scénario fortress_world.
+   Source liée à… ») : nomme le scénario (U4s non appliqué aux entités) et ignore l'article ;
+   reprendre « ce que l'article en dit », appliquer U4s aux entités.
+
+**Petits correctifs** (un patch groupé) :
+7. **Statut « injecté » pour une entité injectée partiellement** (instances en erreur) : afficher
+   « injecté partiellement » (`et_si_dossiers._statut_entite()`, `et_si_injecter.py`).
+8. **Id d'hypothèse** : « Nœud » → `n_ud` (ligature œ) ; calculer l'id avec `slugs.slugify`
+   (le slug de l'entité, lui, est correct : `noeud`).
+9. **Doublon d'entité refusé après l'appel IA** (« Exécutif Militaro-Civil du Régime » : 💬 de
+   l'IA affiché avec le refus) : contrôler le slug **avant** ✨ Proposer (comme U3ah).
+10. **Faux positif « nom propre absent »** : « Genève-Bunker le Projet Mnémosyne » (deux noms
+    réels fusionnés à cause de « le ») ; couper les suites de majuscules sur les articles.
+11. **`note_coherence`** : « … Mnémosyne. ». » (point doublé autour du guillemet).
+12. **« Retiré de l'entrée à l'injection »** coupé à 100 caractères sans « … »
+    (`et_si_injecter._retirer_sautees()`).
+13. **`portee: globale`** par défaut pour un événement d'article local (proposer `regionale` ou
+    `locale` selon le lieu).
+14. **Options payantes non grisées pour un signal** à l'étape ① (régression de U3af), même après
+    ↻ Actualiser.
+15. **Sauter / Inclure non vidés** quand on change d'hypothèse (`2, 9` du Niger repris pour le
+    Mali, où le 9 désignait une autre fiche).
+16. **Carte, « partition » à une seule partie** vers une zone nouvelle : la convertir en
+    `nouvelle_zone` au lieu de l'écarter.
+17. **Relocalisation** : seul l'événement localisé dans la zone **quittée** est relocalisé ; un
+    événement dans une sous-zone du pays déplacé (« à répartir à la main ») ne l'est pas (vu :
+    Ségou dans `sahel_occidental_dissident`). Au moins le signaler à l'étape ⑤.
+18. **Titre de l'article dans `[contexte article]`** : aucun article n'a de clé `titre` ni, le
+    plus souvent, de `# …` ; c'est le nom de fichier qui s'affiche. Lire le titre là où il est
+    (premier paragraphe en gras, bloc de métadonnées) ou laisser le nom de fichier.
+
+### 🔴 Refonte du panneau « Et si ? » (demande de David, 13 déc) — chantier lourd
+
+Rendre le panneau **synthétique** : un seul endroit où agir, n'afficher que les étapes et
+boutons utiles au type (événement, signal, entité). Constats du 13 déc : bouton « Lancer » actif
+pour une entité alors que l'étape ② est déjà accessible ; options payantes actives pour un signal ;
+rapport ① caché dans le panneau de droite ; va-et-vient onglet Articles ↔ « Et si ? » ; champs
+Sauter / Inclure hérités de l'hypothèse précédente ; message « simulation sans passe exhaustive »
+répété. Commencer par une maquette (une étape = une carte, état et prochaine action en tête) à
+valider avant tout code.
 
 À faire — **chantiers lourds, un par séance** :
 - ⚪ **Adopter + injecter en bloc pour événements et signaux** : exige une simulation avant
@@ -466,7 +524,8 @@ lot en Large 4 contre ≈ 30 s en Large 3. À rejuger s'il sort de l'aperçu, si
 
 # PARTIE C — ENRICHISSEMENT DE LA BASE
 
-*À lancer en volume une fois la partie A vide.*
+*À lancer en volume : A1 est clos (13 déc). Faire d'abord les points « avant l'enrichissement »
+de B9 (U4w, écart relu / enregistré, acteurs et slugs dans les textes).*
 
 ## 🔴 C1. Volume d'articles par revue (S23)
 
@@ -554,8 +613,7 @@ Chaîne en production (manuel §3quater).
 
 - **S30 second cas test : « La ruée vers l'espace »** (saison 3 de la Red Team
   Défense : ressources spatiales, acteurs privés et étatiques) ; variable
-  `frontieres_du_systeme`. Pourrait servir au test restant de A1 si une entité y
-  disparaît.
+  `frontieres_du_systeme`.
 - **Exemples à ne jamais adopter** : `occupation_bresil_2029` et
   `reunification_ecosse_2070` (`et_si/hypotheses.yaml`) ; `invasion_bresil_2029`
   reste au banc de rejeu.
@@ -610,3 +668,10 @@ Chaîne en production (manuel §3quater).
 - **Commits** : commandes courtes, une par ligne (`git add …`, puis
   `git commit -q -m "…" -m "Co-Authored-By: …"`, puis `git push origin main`) ; une très longue
   commande enchaînée peut rester bloquée dans le terminal.
+- **Relire un fichier d'une branche jetable supprimée** : `git log -g --oneline` (repérer le
+  commit « … (jetable) »), puis `git show <commit>:<chemin>` (13 déc : trace du Musée retrouvée).
+- **Terminal sans clés d'API** (« MISTRAL_API_KEY non définie ») : `source ~/.zshrc`.
+- **Trouver un article de test** : `python3 generator/cherche_article_test.py` (lecture seule :
+  années seules, incises, Kharg-9 écarté, par scénario).
+- **Simulateur, entre deux hypothèses** : vider Sauter / Inclure à la main (ils ne se vident pas
+  seuls, B9 n° 15).
