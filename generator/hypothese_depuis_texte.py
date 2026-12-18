@@ -135,7 +135,8 @@ def construire_prompt(texte, variables, type_force=None, imposes=None):
         ligne_type += ("ÉVÉNEMENT RAPPORTÉ PAR UN ARTICLE : c'est d'abord un fait local ou régional. "
                        f"Donne 2 à {ARTICLE_MAX_IMPACTS} impacts, de force 3 à 10 ; davantage seulement si "
                        "l'article décrit lui-même un effet à grande échelle (pays entier, continent, monde). "
-                       f"Au-delà de {ARTICLE_FORCE_MAX}, la force sera ramenée.\n\n")
+                       f"Au-delà de {ARTICLE_FORCE_MAX}, la force sera ramenée. \"contraintes\" : liste vide "
+                       "(la citation exacte de l'article sera seule imposée).\n\n")   # U4aa
     return f"""{ligne_type}Tu aides l'auteur du monde fictif Ourrassol 2098 (6 scénarios d'avenir, 12 variables
 où le niveau 100 = crise maximale) à transformer une IDÉE en HYPOTHÈSE « et si ? » testable
 par son simulateur. L'hypothèse n'est jamais injectée : elle sert à mesurer ses effets.
@@ -163,6 +164,8 @@ RÈGLES :
   une tendance MINEURE à ses débuts, dont l'effet reste limité. Un signal : force {SIGNAL_FORCE_MAX} au
   plus, toujours mode "choc", "carte" "non", "scenarios" "tous", année entière à partir de
   {datetime.now().year}, polarité par scénario (dictionnaire des 6 scénarios) si le sens en dépend.
+  Un signal vaut dans les 6 scénarios : n'y nomme aucun acteur, lieu ou institution propre à
+  l'un d'eux (le lore diffère d'un monde à l'autre) ; désigne-les par leur fonction.
 - "mode" : "rupture" si l'élément change le monde POUR DE BON (mortalité massive, travail
   remplacé par des machines, ressource épuisée, nouvelle espèce ou technologie qui redéfinit
   la société) ; "choc" si c'est une perturbation, même forte, dont le monde se remet.
@@ -630,7 +633,7 @@ RÈGLES :
   snake_case sans accents, 2 à 4 mots.
 - "description" : 1 à 4 phrases qui reprennent UNIQUEMENT ce que dit l'idée, avec ses mots.
   N'ajoute AUCUN fait, date, lieu, chiffre ou acteur absent de l'idée : une idée courte donne
-  une description courte.
+  une description courte. Ne recopie jamais une ligne « Source : … » ni un nom de scénario.
 - "categorie" : une valeur parmi {" | ".join(CATEGORIES_ENTITE)}.
 - "scenario_ref" : le scénario où l'idée se situe SI elle en nomme un ; sinon "reference".
 - "role" et "etat" : seulement si l'idée les dit (rôle de l'entité dans ce scénario, son état
@@ -742,9 +745,11 @@ def proposer_entite(texte, _llm=appeler_llm, imposes=None):
         raise ValueError("réponse de l'IA inexploitable")
     h, av = normaliser_entite(brut, ids_existants())
     av += imposer_scenarios_entite_u4w(h, texte, imposes)   # U4w
+    av += description_entite_article_u4ab(h, texte)   # U4ab
     _, erreurs, av2 = se.verifier_hypothese(dict(h), valid_vars(), dyn)
     e_dup, a_dup = controle_doublon_entite(h.get("nom"))   # U3ak
     erreurs = list(erreurs) + e_dup
+    erreurs += controle_scenarios_nommes_u4s(h) + controle_slugs_u4z(h)   # U4ab
     av2 = a_dup + list(av2)
     return {"ok": True, "bloc": bloc_yaml(h), "id": h["id"],
             "justification": str(brut.get("justification") or "").strip(),
@@ -861,6 +866,68 @@ def controle_scenarios_nommes_u4s(h):
     return msgs
 
 
+# ---------------------------------------------------------------------------
+# U4z, U4aa, U4ab (18 déc 2026) : défauts trouvés par les tests du 13 décembre
+# ---------------------------------------------------------------------------
+
+_SLUG_TECH_U4Z = re.compile(r"(?<![\w/.-])[a-z0-9]+(?:_[a-z0-9]+)+(?![\w/-])")
+
+
+def controle_slugs_u4z(h):
+    """U4z : erreurs pour chaque identifiant technique (snake_case) recopié dans le nom,
+    la description ou une contrainte. Ces textes sont lus par l'IA comme des faits en
+    clair ; un slug y fait fuir un acteur (et son scénario) sous une forme illisible."""
+    h = h or {}
+    contraintes = h.get("contraintes") or []
+    if isinstance(contraintes, str):
+        contraintes = [contraintes]
+    champs = [("nom", h.get("nom")), ("description", h.get("description"))]
+    champs += [(f"contrainte {i}", c) for i, c in enumerate(contraintes, 1)]
+    msgs = []
+    for libelle, texte in champs:
+        trouves = sorted(set(_SLUG_TECH_U4Z.findall(str(texte or ""))))
+        if trouves:
+            msgs.append(f"{libelle} : identifiant technique recopié ({', '.join(trouves)}) -- écrire le nom "
+                        f"en clair, ou le désigner par sa fonction")
+    return msgs
+
+
+def _citation_plate_u4aa(s):
+    s = " ".join(str(s or "").replace("*", "").split()).strip("«» ").strip()
+    return " ".join(s.replace("«", " ").replace("»", " ").split()).lower()
+
+
+def contraintes_article_u4aa(h, citation):
+    """U4aa : événement tiré d'un article -- seule la citation exacte reste en contrainte.
+    Modifie h ; retourne les avertissements."""
+    cit = _citation_plate_u4aa(citation)
+    gardees, retirees = [], []
+    for c in h.get("contraintes") or []:
+        (gardees if cit and cit in _citation_plate_u4aa(c) else retirees).append(c)
+    if not retirees:
+        return []
+    if gardees:
+        h["contraintes"] = gardees
+    else:
+        h.pop("contraintes", None)
+    return ["événement d'article : seule la citation est imposée ; contrainte(s) de l'IA retirée(s) : "
+            + " | ".join(f"« {c} »" for c in retirees) + " (à remettre à la main si l'article le dit)"]
+
+
+def description_entite_article_u4ab(h, texte):
+    """U4ab : entité créée depuis l'onglet Articles (texte terminé par « Source : article
+    <fichier>.md. ») -- la description reprend le texte saisi, ce que l'article en dit.
+    Modifie h ; retourne les avertissements."""
+    m = re.match(r"(?s)^(.*?)\s*Source\s*:\s*article\s+\S+?\.md\.?\s*$", str(texte or "").strip())
+    saisi = " ".join((m.group(1) if m else "").split())
+    if not saisi:
+        return []
+    if h.get("description") == saisi:
+        return []
+    h["description"] = saisi
+    return ["entité d'article : description reprise du texte saisi (ce que l'article en dit)"]
+
+
 def proposer(texte, _llm=appeler_llm, type_force=None, imposes=None):
     if not texte or not texte.strip():
         raise ValueError("idée vide")
@@ -891,12 +958,14 @@ def proposer(texte, _llm=appeler_llm, type_force=None, imposes=None):
     av += appliquer_imposes(h, imposes, h.get("type") == "signal")   # U3c
     if (imposes or {}).get("citation") and not wild and h.get("type") != "signal":   # U4n
         av += plafonner_article_u4n(h)
+        av += contraintes_article_u4aa(h, imposes["citation"])   # U4aa
     av += aligner_suffixe_id_u4p(h, ids_existants())   # U4p
     _, erreurs, av2 = se.verifier_hypothese(dict(h), variables, dyn)
     erreurs = list(erreurs) + se.controle_wild_cards(h)   # U4a
-    if wild:   # U4l
+    if wild or h.get("type") == "signal":   # U4l, U4y : un signal couvre les 6 scénarios
         erreurs += controle_acteurs_propres(h)
     erreurs += controle_scenarios_nommes_u4s(h)   # U4s
+    erreurs += controle_slugs_u4z(h)   # U4z
     return {"ok": True, "bloc": bloc_yaml(h), "id": h["id"],
             "justification": str(brut.get("justification") or "").strip(),
             "avertissements": av + av2, "erreurs": erreurs}
@@ -968,9 +1037,10 @@ def verifier_bloc(texte, pour_ajout=False):
         avert_dup = []
     _, err2, avert = se.verifier_hypothese(dict(h), valid_vars(), dyn)
     err2 = list(err2) + se.controle_wild_cards(h)   # U4a : quota et espacement
-    if se.est_wild_card(h):   # U4l
+    if se.est_wild_card(h) or str(h.get("type") or "").strip().lower() == "signal":   # U4l, U4y
         err2 += controle_acteurs_propres(h)
     err2 += controle_scenarios_nommes_u4s(h)   # U4s
+    err2 += controle_slugs_u4z(h)   # U4z
     avert = avert_dup + list(avert)
     erreurs += err2
     return {"ok": not erreurs, "erreurs": erreurs, "avertissements": avert, "id": hid}

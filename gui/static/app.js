@@ -8378,8 +8378,7 @@ function renderArticlesVersEtSi(article, container) {
   zoneEntite.appendChild(champEntite);
   boite.insertBefore(zoneEntite, zoneDetect);
   const texteEntite = () => [
-    champEntite.value.trim(),
-    `Située dans le scénario ${article.scenario}.`,
+    champEntite.value.trim(),   // U4ab : le scénario est imposé à part (U4w), pas écrit ici
     `Source : article ${article.fichier}.`,
   ].filter(Boolean).join(' ');
   const appliquerEntite = () => {
