@@ -8472,6 +8472,7 @@ function renderArticlesVersEtSi(article, container) {
       etat.textContent = `✗ « ${evChoisi.deja_connu_nom || evChoisi.deja_connu} » est déjà dans le vault : coche « créer quand même un doublon » si c'est voulu, ou choisis un autre événement.`;
       return;
     }
+    if (zone.querySelector('textarea:not([readonly])') && !armer2(btn, '⚠ Cliquer encore : le bloc affiché (et tes corrections) sera remplacé')) return;   // U4x
     btn.disabled = true;
     etat.style.color = '';
     etat.textContent = 'Appel IA en cours (hypothese_depuis_texte.py)…';
@@ -8498,7 +8499,7 @@ function renderArticlesVersEtSi(article, container) {
     extra.effet_plein = cbPlein.checked;   // U3d
     if (selType.value !== 'signal' && evChoisi && evChoisi.citation && evChoisi.citation_ok) extra.citation = evChoisi.citation;   // U3i
     const data = (selType.value === 'entite')   // U3be
-      ? await appeler('proposer', texteEntite(), 'entite', {})
+      ? await appeler('proposer', texteEntite(), 'entite', { scenarios: [article.scenario] })   // U4w
       : await appeler('proposer',
           (selType.value !== 'signal' && evChoisi) ? texteEvenement(evChoisi) : texte,   // U3f
           selType.value, extra);
@@ -8533,6 +8534,7 @@ function renderArticlesVersEtSi(article, container) {
       const d = await appeler('ajouter', bloc.value);
       afficher(st, d, d.message ? `✓ ${d.message}` : '');
       if (!d.ok) occupe(false);   // ajout réussi : « Ajouter » reste verrouillé (pas de double ajout)
+      if (d.ok) { bloc.readOnly = true; bloc.style.opacity = '0.6'; afficherBlocEnregistre(st, d); }   // U4x
     });
   });
 }
@@ -9955,6 +9957,7 @@ async function _veilleVersEtSi(c) {
   const type = document.getElementById('veille-type').value;
   const zone = document.getElementById('veille-proposition');
   if (btn.disabled) return;
+  if (zone.querySelector('textarea:not([readonly])') && !armer2(btn, '⚠ Cliquer encore : le bloc affiché (et tes corrections) sera remplacé')) return;   // U4x
   const appeler = async (action, texte) => {
     try {
       const res = await fetch(`/api/et_si/${action}`, {
@@ -10023,6 +10026,7 @@ async function _veilleVersEtSi(c) {
     const d = await appeler('ajouter', bloc.value);
     afficher(statut, d, d.message ? `✓ ${d.message}` : '');
     if (d.ok) {
+      bloc.readOnly = true; bloc.style.opacity = '0.6'; afficherBlocEnregistre(statut, d);   // U4x
       // Le candidat passe « en hypothèse » ; la suite se fait dans l'onglet Et si ? (mode Simuler).
       await _veilleChangerStatut(c, 'en_hypothese', { hypothese_id: d.id, hypothese_type: type });
     } else {
@@ -11032,6 +11036,7 @@ function buildAssistantHypothese() {
     occupe(false);
     afficher(statut, data, data.message ? `✓ ${data.message}` : '');
     if (data.ok) {
+      afficherBlocEnregistre(statut, data);   // U4x : le bloc est vidé juste après, on montre ce qui est écrit
       // v7.8.1 : garde-fou contre le double ajout -- l'idée et le bloc sont
       // vidés, « Ajouter » reste verrouillé jusqu'à un nouveau bloc.
       idee.value = '';
@@ -11103,6 +11108,20 @@ function buildAssistantHypothese() {
 // ⑤ À la main. Les étapes à venir sont masquées ; l'étape en cours est ouverte.
 // Routes : /api/et_si/statut, /api/et_si/decider/<action>, /api/et_si/injecter/<action>,
 // /api/et_si/appliquer/<action>. Aucun appel IA, sauf ③ (injection).
+// U4x (18 déc 2026) : après « Ajouter », montrer le bloc RELU dans hypotheses.yaml, tel qu'enregistré.
+// Placé dans la zone de statut : il disparaît au prochain Vérifier / Ajouter.
+function afficherBlocEnregistre(zoneStatut, d) {
+  if (!zoneStatut || !d || !d.ok || !d.bloc_enregistre) return;
+  const t = document.createElement('div');
+  t.textContent = 'Bloc enregistré dans hypotheses.yaml (relu dans le fichier) :';
+  t.style.cssText = 'font-weight:600;margin-top:6px;color:#2e7d32';
+  const pre = document.createElement('pre');
+  pre.textContent = d.bloc_enregistre;
+  pre.style.cssText = 'font-size:11px;white-space:pre-wrap;border:1px solid #2e7d32;border-radius:4px;padding:6px;margin:4px 0;color:inherit';
+  zoneStatut.appendChild(t);
+  zoneStatut.appendChild(pre);
+}
+
 // U3az : confirmation en deux clics (confirm() peut être bloqué par le navigateur : le clic ne fait alors rien)
 function armer2(btn, libelleConfirm) {
   if (btn.dataset.arme) {

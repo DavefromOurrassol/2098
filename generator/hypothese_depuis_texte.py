@@ -635,8 +635,8 @@ RÈGLES :
 - "scenario_ref" : le scénario où l'idée se situe SI elle en nomme un ; sinon "reference".
 - "role" et "etat" : seulement si l'idée les dit (rôle de l'entité dans ce scénario, son état
   actuel) ; sinon null. Ne les invente pas.
-- "scenarios" : "tous", sauf si l'idée limite explicitement l'entité à certains scénarios
-  (liste de slugs).
+- "scenarios" : null, sauf si l'idée contient une ligne « Scénarios : … » (liste de slugs).
+  Sans cette ligne, l'entité ne couvrira que son scénario de référence (U4w).
 - "annee_debut" : l'année (entre 2026 et 2098) où l'entité NAÎT dans le scénario de
   référence, SEULEMENT si l'idée la donne (« créée en 2082 », « née en 2061 »…) ; sinon
   null. Ne la déduis pas d'une autre date de l'idée (gouvernance, événement, déclin).
@@ -644,7 +644,7 @@ RÈGLES :
 
 Réponds UNIQUEMENT en JSON valide, sans texte autour :
 {{"id": "...", "nom": "...", "description": "...", "categorie": "institution",
-  "scenario_ref": "reference", "role": null, "etat": null, "annee_debut": null, "scenarios": "tous",
+  "scenario_ref": "reference", "role": null, "etat": null, "annee_debut": null, "scenarios": null,
   "justification": "..."}}"""
 
 
@@ -699,11 +699,49 @@ def normaliser_entite(brut, ids_pris):
     return h, av
 
 
-def proposer_entite(texte, _llm=appeler_llm):
+def imposer_scenarios_entite_u4w(h, texte, imposes=None):
+    """U4w (18 déc 2026) : scénarios d'une nouvelle entité, fixés mécaniquement.
+    Ordre : scénarios imposés par l'appelant (--scenarios, Articles), puis ligne
+    « Scénarios : … » de l'idée, sinon le seul scénario de référence. Modifie h ;
+    retourne les avertissements."""
+    av = []
+    sc = (imposes or {}).get("scenarios")
+    source = "imposés"
+    if sc is None:
+        sc = scenarios_depuis_idee(texte)
+        source = "repris de l'idée"
+    valides = None
+    if sc is not None:
+        valides = [s for s in sc if s in se.SCENARIOS]
+        if sc and not valides:
+            av.append(f"scénario(s) {source} inconnu(s), ignoré(s) : {sc}")
+            valides = None
+        elif len(valides) != len(sc):
+            av.append(f"scénario(s) {source} inconnu(s) retiré(s) : {[s for s in sc if s not in se.SCENARIOS]}")
+    ref = h.get("scenario_ref") or "reference"
+    ancien = h.get("scenarios")
+    if valides is not None:
+        if valides and ref not in valides:
+            av.append(f"scenario_ref {ref} hors des scénarios {source} -> {valides[0]}")
+            ref = h["scenario_ref"] = valides[0]
+        cible = valides if 0 < len(valides) < len(se.SCENARIOS) else "tous"
+        msg = f"scénarios {source} : " + (", ".join(cible) if isinstance(cible, list) else "tous")
+    else:
+        cible = [ref]
+        msg = (f"aucune ligne « Scénarios : » : l'entité ne couvre que son scénario de référence "
+               f"({ref}) -- l'étendre à la main si besoin")
+    if ancien != cible:
+        av.append(msg + (f" (l'IA proposait {ancien})" if ancien not in (None, "", []) else ""))
+    h["scenarios"] = cible
+    return av
+
+
+def proposer_entite(texte, _llm=appeler_llm, imposes=None):
     brut = _llm(construire_prompt_entite(texte))
     if not isinstance(brut, dict):
         raise ValueError("réponse de l'IA inexploitable")
     h, av = normaliser_entite(brut, ids_existants())
+    av += imposer_scenarios_entite_u4w(h, texte, imposes)   # U4w
     _, erreurs, av2 = se.verifier_hypothese(dict(h), valid_vars(), dyn)
     e_dup, a_dup = controle_doublon_entite(h.get("nom"))   # U3ak
     erreurs = list(erreurs) + e_dup
@@ -827,7 +865,7 @@ def proposer(texte, _llm=appeler_llm, type_force=None, imposes=None):
     if not texte or not texte.strip():
         raise ValueError("idée vide")
     if type_force == "entite":   # U3aj : parcours propre, sans date ni impact
-        return proposer_entite(texte, _llm)
+        return proposer_entite(texte, _llm, imposes)   # U4w
     wild = bool((imposes or {}).get("wild_card"))   # U4a
     if wild and type_force == "signal":
         raise ValueError("une wild card est un événement, pas un signal")
@@ -958,15 +996,24 @@ def ajouter_bloc(texte):
     shutil.copy(chemin, chemin.with_name(chemin.name + ".bak_ajout"))
     chemin.write_text(nouveau, encoding="utf-8")
     try:
-        ids = [h.get("id") for h in (yaml.safe_load(nouveau) or {}).get("hypotheses") or [] if isinstance(h, dict)]
+        relu_texte = chemin.read_text(encoding="utf-8")   # U4x : relu sur le disque
+        hyps = [x for x in (yaml.safe_load(relu_texte) or {}).get("hypotheses") or [] if isinstance(x, dict)]
+        ids = [x.get("id") for x in hyps]
         if ids.count(res["id"]) != 1:
             raise ValueError(f"l'id {res['id']!r} n'apparaît pas une seule fois après ajout")
+        envoye, _ = lire_bloc(texte)
+        relu = next(x for x in hyps if x.get("id") == res["id"])
+        if relu != envoye:
+            raise ValueError("l'hypothèse relue dans le fichier diffère du bloc envoyé")
     except Exception as e:  # noqa: BLE001 -- retour arrière
         chemin.write_text(original, encoding="utf-8")
         res.update(ok=False, erreurs=[f"ajout annulé, fichier restauré : {e}"])
         return res
+    lignes_r = relu_texte.splitlines()
+    b = _bornes_bloc(lignes_r, res["id"])
+    res["bloc_enregistre"] = (textwrap.dedent("\n".join(lignes_r[b[0]:b[1]])) + "\n") if b else bloc_yaml(relu)
     res["message"] = (f"{res['id']} ajoutée à {se.HYPOTHESES_PATH.name} "
-                      f"(sauvegarde {chemin.name}.bak_ajout)")
+                      f"(sauvegarde {chemin.name}.bak_ajout) ; relue dans le fichier : identique au bloc envoyé")
     return res
 
 
