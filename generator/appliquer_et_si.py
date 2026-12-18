@@ -571,6 +571,10 @@ def ecrire_reste_a_faire(data, ops, rapport_ok=True):
         if cartes:
             L += ["### Carte", ""]
             for o in cartes:
+                if o.get("reloc_a_main"):   # U4ak
+                    case(f"Événement `event_instances/{hid}_{sc}.md` : rangé dans `{o['reloc_a_main']}`, qui ne "
+                         f"suit pas {o['pays']} vers `{o['cible']}`. Vérifier `localisation.zone` (la garder, "
+                         f"ou la passer à `{o['cible']}`).")
                 for s in o.get("a_repartir") or []:
                     case(f"Sous-zone `{s['slug']}` ({s.get('nom') or s['slug']}) : elle porte aussi "
                          f"{', '.join(s['autres'])} et a perdu {o['pays']}. Au choix : la laisser ainsi ; la "
@@ -832,6 +836,30 @@ def relocalisation_prevue(hid, o):
     return zev, o["cible"]
 
 
+def evenement_a_verifier_u4ak(hid, o):
+    """U4ak : zone de l'événement à vérifier à la main quand relocalisation_prevue() ne la
+    change pas : sous-zone « à répartir », ou zone placée sous une zone qui porte le pays
+    quitté. None si l'événement est dans la cible ou dans une sous-zone qui suit le pays."""
+    zev = zone_evenement(hid, o["sc"])
+    if not zev or zev == o["cible"]:
+        return None
+    zs = {z.get("slug"): z for z in zones_geo(o["sc"])}
+    chaine, s, vus = [], zev, set()
+    while s and s not in vus:
+        vus.add(s)
+        chaine.append(s)
+        s = (zs.get(s) or {}).get("parent")
+    suivent = set(o.get("simples") or []) | {o["cible"]}
+    if any(c in suivent for c in chaine):
+        return None
+    a_rep = {x.get("slug") for x in o.get("a_repartir") or []}
+    if any(c in a_rep for c in chaine):
+        return zev
+    if any(porte_pays(zs.get(c), o["pays"]) or porte_pays_cite(zs.get(c), o["pays"]) for c in chaine[1:]):
+        return zev
+    return None
+
+
 def relocaliser_evenement(hid, sc, avant, apres):
     """Remplace `localisation.zone` (avant → apres) dans la fiche d'événement ; lève ValueError
     si le frontmatter n'a pas la forme attendue. Sauvegarde .bak_appliquer."""
@@ -1044,6 +1072,13 @@ def main():
                     o["reloc"] = rl
                     notes[o["n"]] = "\n         → ".join(x for x in (
                         notes[o["n"]], f"événement `{a.id}_{o['sc']}` relocalisé : `{rl[0]}` → `{rl[1]}`") if x)
+                else:
+                    zv_ = evenement_a_verifier_u4ak(a.id, o)   # U4ak
+                    if zv_:
+                        o["reloc_a_main"] = zv_
+                        notes[o["n"]] = "\n         → ".join(x for x in (
+                            notes[o["n"]], f"⚠ événement `{a.id}_{o['sc']}` rangé dans `{zv_}`, non relocalisé : "
+                            f"sa zone est à vérifier à la main (étape ⑤)") if x)
         except (ValueError, OSError) as e:
             erreurs.append(f"{o['n']}. {e}")
 

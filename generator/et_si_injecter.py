@@ -67,7 +67,8 @@ def _retirer_sautees(entree, ops, ecartees):
         garde = []
         for f in faits or []:
             if isinstance(f, dict) and f.get("slug") in slugs:
-                retires.append(f"fait ({sc}) : {' '.join(str(f.get('fait')).split())[:100]}")
+                txt_ = ' '.join(str(f.get('fait')).split())   # U4af
+                retires.append(f"fait ({sc}) : {txt_[:100] + ('…' if len(txt_) > 100 else '')}")
             else:
                 garde.append(f)
         e["faits_imposes"][sc] = garde
@@ -143,6 +144,7 @@ def _injecter_entite(hid, a):
                  f"annuler la décision, adopter de nouveau.")
     _relancer_localisation_u3ba(sortie)   # U3ba
     st_i = res.get("instance_stats") or {}
+    ed.noter_injection_entite(hid, st_i)   # U4ac
     if st_i.get("errors"):   # U3am : instance(s) en erreur = injection partielle
         print(f"\n⚠ entité {res.get('slug')} injectée PARTIELLEMENT — instances : {st_i} : "
               f"relancer « generate_instances.py » pour les scénarios manquants (ou voir ci-dessus).")

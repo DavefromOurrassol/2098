@@ -1328,6 +1328,19 @@ def verifier_consequences(brut, by_inst, by_zone):
                             f"{g.get('zone') or (g.get('nouvelle_zone') or {}).get('slug')!r} ignorée)")
             continue
         pays_vus.add(_plie(pays))
+        parties_u4aj = g.get("parties")
+        if action == "partition" and isinstance(parties_u4aj, list) and len(parties_u4aj) == 1 \
+                and isinstance(parties_u4aj[0], dict):   # U4aj : une seule partie = pas une partition
+            p1 = parties_u4aj[0]
+            portion1 = " ".join(str(p1.get("portion") or "").split())
+            if isinstance(p1.get("nouvelle_zone"), dict) and not p1.get("zone"):
+                g, action = dict(g, action="nouvelle_zone", nouvelle_zone=p1["nouvelle_zone"]), "nouvelle_zone"
+            elif p1.get("zone") and not p1.get("nouvelle_zone"):
+                g, action = dict(g, action="absorber", zone=p1["zone"]), "absorber"
+            if action != "partition":
+                corrigees.append(f"carte : partition de {pays} en une seule partie -> {action}"
+                                 + (f" (portion « {portion1} » ignorée : le pays entier change de mains)"
+                                    if portion1 else ""))
         if action == "partition":
             errs = []
             part = normaliser_partition(g, f"carte : partition de {pays}", errs)
@@ -2943,7 +2956,9 @@ def _rendre_injection_commune(hyp, application, out=None):
     partiel = [sc for sc in hyp["scenarios"] if sc not in application]
     scen = list(hyp["scenarios"])   # V8.15 : polarités connues pour tous les scénarios (S19 : rupture comprise)
     entree = {"id": hyp["id"], "description": hyp["description"] or hyp["nom"],
-              "portee": "<locale | regionale | continentale | globale>" if geo else "globale",
+              # U4ah : un seul scénario (souvent un article) -> portée à choisir à l'adoption
+              "portee": ("<locale | regionale | continentale | globale>"
+                         if geo or (len(scen) == 1 and not est_wild_card(hyp)) else "globale"),
               "date_approximative": int(hyp["date"]), "intensite": "<à choisir>",
               # PATCH_S19_RETOUCHES : en rupture, la persistance est sans objet (permanente).
               "persistance": "permanente" if rupture else (hyp["persistance"] or "permanente"), "scenarios": scen,

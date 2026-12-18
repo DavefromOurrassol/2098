@@ -57,7 +57,13 @@ CATEGORIES_ENTITE = se.CATEGORIES_ENTITE   # U3aj
 # ---------------------------------------------------------------------------
 
 def slugifier(texte):
+    try:   # U4ad : même slug que le reste du vault (« Nœud » -> noeud, pas n_ud)
+        from slugs import slugify as _s
+        return _s(str(texte or ""))[:60].rstrip("_")
+    except Exception:  # noqa: BLE001 -- repli local
+        pass
     t = unicodedata.normalize("NFKD", str(texte or "").lower())
+    t = t.replace("œ", "oe").replace("æ", "ae").replace("ß", "ss")
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"[^a-z0-9]+", "_", t).strip("_")
     return t[:60].rstrip("_")
@@ -739,7 +745,22 @@ def imposer_scenarios_entite_u4w(h, texte, imposes=None):
     return av
 
 
+def nom_en_tete_u4ae(texte):
+    """U4ae : nom placé en tête de l'idée (avant la première virgule, le premier point,
+    deux-points ou parenthèse, « qui », « dont »). None s'il est trop court ou trop long
+    pour être un nom (moins de 2 mots hors articles, plus de 10 mots)."""
+    t = re.sub(r"(?i)^\s*nom\s*:\s*", "", str(texte or "").strip())
+    tete = re.split(r"[,.;:(\n]|\s(?:qui|dont|cité|citée)\s", t, maxsplit=1)[0].strip(" «»\"'")
+    mots = [m for m in re.split(r"[\s'’]+", tete) if m and m.lower() not in ARTICLES_ENTITE]
+    return tete if 2 <= len(mots) <= 10 else None
+
+
 def proposer_entite(texte, _llm=appeler_llm, imposes=None):
+    tete = nom_en_tete_u4ae(texte)   # U4ae : refus avant de payer un appel IA
+    if tete:
+        e_dup, _ = controle_doublon_entite(tete)
+        if e_dup:
+            raise ValueError(f"« {tete} » (en tête de l'idée) : {e_dup[0]} -- refusé avant l'appel IA")
     brut = _llm(construire_prompt_entite(texte))
     if not isinstance(brut, dict):
         raise ValueError("réponse de l'IA inexploitable")

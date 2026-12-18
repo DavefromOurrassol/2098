@@ -11732,7 +11732,8 @@ function buildDecisionHypothese() {
       griserSignal(false);   // U3af
       return;
     }
-    typeCourant = e.type || 'evenement';   // U2f
+    // U4ai : avant simulation, le dossier ne connaît pas le type (un signal y passait pour un événement)
+    typeCourant = (e.hypothese && e.hypothese.type) || e.type || 'evenement';   // U2f
     statutTxt.textContent = `Statut : ${e.statut}  `;
     const fi = e.hypothese;   // U3at
     if (fi) {
@@ -12404,7 +12405,17 @@ function buildDecisionHypothese() {
 
   // Changement d'hypothèse dans la liste : un seul écouteur global pour tout le GUI,
   // qui rappelle le panneau actuellement affiché.
-  window._parcoursActualiser = () => { if (wrapper.isConnected) actualiser(); };
+  let hidVuU4ag = null;   // U4ag : Sauter / Inclure propres à une hypothèse
+  window._parcoursActualiser = () => {
+    if (!wrapper.isConnected) return;
+    const l_ = listeHyp();
+    const h_ = l_ ? l_.value : '';
+    if (h_ !== hidVuU4ag) {
+      [sauter, inclure, sauter3, inclure3].forEach(c => { if (c) c.value = ''; });
+      hidVuU4ag = h_;
+    }
+    actualiser();
+  };
   if (!window._parcoursEcoute) {
     window._parcoursEcoute = true;
     document.addEventListener('change', (ev) => {

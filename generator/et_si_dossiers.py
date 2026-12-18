@@ -205,8 +205,19 @@ def _statut_entite(hid, dossier):
     if dec.get("statut") != "adopté":
         return "vérifié"
     if entite_existe(slug_entite((dec.get("entree") or {}).get("nom"))):
-        return "injecté"
+        stats = (dec.get("injection") or {}).get("instance_stats") or {}   # U4ac
+        return "injecté partiellement" if stats.get("errors") else "injecté"
     return "adopté, en attente d'injection"
+
+
+def noter_injection_entite(hid, instance_stats):
+    """U4ac : résultat de l'injection d'une entité (et_si_injecter.py), pour le statut."""
+    data = charger()
+    dec = (data.get(hid) or {}).get("decision")
+    if not isinstance(dec, dict):
+        return
+    dec["injection"] = {"date": _maintenant(), "instance_stats": instance_stats or {}}
+    sauver(data)
 
 
 def _adopter_entite(brut, hid, apercu=False):
@@ -463,7 +474,7 @@ def annuler_decision(hid):
         data[hid] = d
         sauver(data)
         msgs = []
-        if st == "injecté":
+        if st.startswith("injecté"):   # U4ac : aussi « injecté partiellement »
             msgs.append(f"⚠ l'entité {slug} reste dans le vault (entites/{slug}.md) : "
                         f"annuler la décision ne l'enlève pas")
         return st, msgs
