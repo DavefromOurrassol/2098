@@ -123,11 +123,7 @@ function construireGroupesNavU3ap(nav, quand) {
   if (quand === 'avant') {
     nav.appendChild(makeSectionLabel('Ajouter au monde'));
     nav.appendChild(makeNavItem('etsi', '🔮', 'Et si ?', null, 'tab'));   // R1
-    _navScriptsU3ap(['simuler_et_si']).forEach(e => {   // R1 : l'ancien panneau reste accessible
-      const l = e.querySelector('.label');
-      if (l) l.textContent = 'Simulateur (ancien panneau)';
-      nav.appendChild(e);
-    });
+    // R5b : l'ancien panneau (Simulateur) quitte le menu ; l'écran « Et si ? » fait tout le parcours.
     // U4k : groupe « Outils directs (ancien, avancé) » retiré (porte unique « et si ? »)
     nav.appendChild(makeDivider());
     nav.appendChild(makeSectionLabel('Sources'));
@@ -9889,7 +9885,7 @@ function renderVeillePanel() {
   const actions = document.getElementById('veille-actions');
   if (c.statut === 'en_hypothese') {   // U3a
     actions.innerHTML = `<label>Action</label>✓ Envoyé vers « et si ? » (${_veilleEsc(c.hypothese_type || '')} : ${_veilleEsc(c.hypothese_id)}).
-      <div class="option-desc">Suite : onglet « Et si ? », mode Simuler → Décider → Injecter.</div>
+      <div class="option-desc">Suite : écran « Et si ? » (menu Ajouter au monde), ① Tester → ② Décider → ③ Injecter.</div>
       <button id="veille-btn-retrier" class="yaml-btn" style="margin-top:6px">↶ Remettre à trier</button>
       <div class="option-desc" id="veille-action-etat"></div>`;
     document.getElementById('veille-btn-retrier').addEventListener('click', async (ev) => {
@@ -12583,6 +12579,7 @@ async function loadEtSi(recharger = true) {
 function _etsiRendreListe() {
   const zl = document.getElementById("etsi-liste-items");
   zl.innerHTML = "";
+  _etsiLotBarre(zl);   // R5b
   const visibles = ETSI.liste.filter(h =>
     (!ETSI.filtreType || _etsiType(h.type) === ETSI.filtreType) &&
     (!ETSI.recherche || `${h.nom} ${h.id} ${(h.scenarios || []).join(" ")}`.toLowerCase().includes(ETSI.recherche)));
@@ -12613,6 +12610,7 @@ function _etsiRendreListe() {
         <span class="etsi-item-meta"><span class="etsi-pill ${clsT}">${libT}</span>${_etsiEsc([quand, sc].filter(Boolean).join(" · "))}</span>
         <span class="etsi-item-etape">${_etsiEsc(_etsiLibelleEtape(h))}${h.invalide ? " · ⚠ invalide" : (h.alertes ? ` · ⚠ ${h.alertes}` : "")}</span>`;
       b.addEventListener("click", () => _etsiChoisir(h.id));
+      if (_etsiLotEligible(h)) { zl.appendChild(_etsiLotLigne(h, b)); return; }   // R5b
       zl.appendChild(b);
     });
   });
@@ -13538,3 +13536,124 @@ function _etsiVolet(idModif) {
 
 // La liste se relit quand l'assistant a écrit dans hypotheses.yaml (Ajouter, lot, Remplacer).
 document.addEventListener("etsi:hypotheses", () => { if (ETSI.cable) loadEtSi(true); });
+
+// ════════════════════════════════════════════════════════════════════════════
+// R5b (20 décembre 2026) : lot d'entités par cases dans la liste (adopter + injecter,
+// l'une après l'autre, mêmes routes que l'ancien lot) ; l'ancien panneau quitte le menu.
+// ════════════════════════════════════════════════════════════════════════════
+ETSI.lot = new Set();   // ids cochés
+ETSI.lotRun = null;     // lot en cours
+
+function _etsiLotEligible(h) {
+  return _etsiType(h.type) === "entite"
+    && (h.statut === "vérifié" || h.statut === "adopté, en attente d'injection");
+}
+
+function _etsiLotLigne(h, b) {
+  const c = _el("input", { type: "checkbox", class: "etsi-lot-case", title: "Cocher pour le lot (adopter + injecter)",
+                           disabled: !!(ETSI.lotRun || ETSI.enCours) });
+  c.checked = ETSI.lot.has(h.id);
+  c.addEventListener("change", () => {
+    if (c.checked) ETSI.lot.add(h.id); else ETSI.lot.delete(h.id);
+    _etsiRendreListe();
+  });
+  return _el("div", { class: "etsi-item-ligne" }, c, b);
+}
+
+function _etsiLotBarre(zl) {
+  const run = ETSI.lotRun;
+  [...ETSI.lot].forEach(id => {
+    const h = ETSI.liste.find(x => x.id === id);
+    if (!h || !_etsiLotEligible(h)) ETSI.lot.delete(id);
+  });
+  if (!run && !ETSI.lot.size) {
+    const n = ETSI.liste.filter(_etsiLotEligible).length;
+    if (n) zl.append(_el("div", { class: "etsi-lot-aide", text: `📦 ${n} entité(s) à adopter et injecter : coche-les pour les traiter en lot.` }));
+    return;
+  }
+  const d = _el("div", { class: "etsi-lot" });
+  if (run) {
+    const stop = _el("button", { type: "button", class: "etsi-btn", text: run.arret ? "Arrêt demandé…" : "Arrêter après l'entité en cours",
+                                 disabled: run.arret });
+    stop.addEventListener("click", () => { run.arret = true; _etsiRendreListe(); _etsiLotResume(); });
+    d.append(_el("b", { text: `⏳ Lot : entité ${run.i} sur ${run.n}` }), _el("span", { class: "etsi-muted", text: run.nom || "" }), stop);
+  } else {
+    const go = _el("button", { type: "button", class: "etsi-btn etsi-btn-p", text: "Adopter et injecter",
+                               disabled: !!ETSI.enCours });
+    go.addEventListener("click", () => { if (armer2(go, `Confirmer (${ETSI.lot.size} × appels IA) ?`)) _etsiLotLancer(); });
+    const aucun = _el("button", { type: "button", class: "etsi-lien", text: "Tout décocher" });
+    aucun.addEventListener("click", () => { ETSI.lot.clear(); _etsiRendreListe(); });
+    const tout = _el("button", { type: "button", class: "etsi-lien", text: "Tout cocher" });
+    tout.addEventListener("click", () => { ETSI.liste.filter(_etsiLotEligible).forEach(h => ETSI.lot.add(h.id)); _etsiRendreListe(); });
+    d.append(_el("b", { text: `📦 ${ETSI.lot.size} entité(s) cochée(s)` }),
+             _el("span", { class: "etsi-muted", text: "Adoption puis injection réelle, l'une après l'autre (appels IA, ≈ 6 à 8 min chacune). Garde la page ouverte." }),
+             _el("div", { class: "etsi-actions" }, go, tout, aucun));
+  }
+  zl.append(d);
+}
+
+function _etsiLotResume(fini) {
+  const z = document.getElementById("etsi-resume");
+  const run = ETSI.lotRun;
+  if (!z || !run) return;
+  const s = Math.round((Date.now() - run.t0) / 1000);
+  const duree = s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+  const tete = fini
+    ? `<div class="etsi-res ${run.aVoir ? "etsi-res-err" : "etsi-res-ok"}">${run.aVoir ? "⚠" : "✓"} <b>Lot d'entités</b> — ${run.ok} injectée(s), ${run.aVoir} à voir (${duree})${run.arret ? " · arrêté à ta demande" : ""}</div>`
+    : `<div class="etsi-res etsi-res-encours">⏳ <b>Lot d'entités</b> : ${run.i} sur ${run.n}, ${duree}<br>
+        <span class="etsi-muted">${_etsiEsc(run.nom || "")}${run.etape ? ` — ${_etsiEsc(run.etape)}` : ""}${run.arret ? " · arrêt après celle-ci" : ""}</span></div>`;
+  z.innerHTML = tete + (run.res.length ? `<div class="etsi-res-lignes">${run.res.map(r =>
+    `<div class="${r.ok ? "etsi5-ok" : "etsi5-avoir"}">${_etsiEsc(r.texte)}</div>`).join("")}</div>` : "");
+}
+
+async function _etsiLotLancer() {
+  if (ETSI.enCours || ETSI.lotRun) return;
+  const choix = ETSI.liste.filter(h => ETSI.lot.has(h.id) && _etsiLotEligible(h));
+  if (!choix.length) return;
+  const run = ETSI.lotRun = { i: 0, n: choix.length, arret: false, res: [], ok: 0, aVoir: 0, t0: Date.now(), nom: "", etape: "" };
+  ETSI.enCours = { hid: null, libelle: "Lot d'entités", t0: run.t0, lignes: [], alertes: [], runId: null, lot: true };
+  const journal = document.getElementById("etsi-journal");
+  journal.textContent = `$ Lot d'entités : ${choix.map(h => h.id).join(", ")}\n`;
+  _etsiOnglet("resume");
+  const minuteur = setInterval(() => _etsiLotResume(), 5000);
+  if (ETSI.etatCourant) _etsiRendreCentre(ETSI.etatCourant);   // boutons grisés
+  for (const h of choix) {
+    if (run.arret) break;
+    run.i++;
+    run.nom = h.nom;
+    _etsiRendreListe();
+    if (h.statut === "vérifié") {
+      run.etape = "adoption";
+      _etsiLotResume();
+      const a = await _etsiPost("/api/et_si/decider/adopter", { id: h.id });
+      journal.textContent += `\n── ${h.nom} : adoption\n${a.sortie || a.error || ""}\n`;
+      if (!a.ok) {
+        run.aVoir++;
+        run.res.push({ ok: false, texte: `✗ ${h.nom} : adoption refusée — ${(a.sortie || a.error || "").split("\n").filter(x => x.trim()).slice(-1)[0] || "?"}` });
+        continue;
+      }
+    }
+    run.etape = "injection (plusieurs minutes)";
+    _etsiLotResume();
+    const r = await _etsiPost("/api/et_si/injecter/injecter", { id: h.id });
+    const sortie = String(r.sortie || r.error || "");
+    journal.textContent += `\n── ${h.nom} : injection\n${sortie}\n`;
+    const lignes = sortie.split("\n").filter(x => x.trim());
+    const avert = lignes.filter(x => x.trim().startsWith("⚠") && !/zone corrigée|AVERTISSEMENTS|nouvelle tentative/.test(x));
+    if (r.ok && /statut : injecté/.test(sortie)) {
+      run.ok++;
+      ETSI.lot.delete(h.id);
+      if (avert.length) run.aVoir++;
+      run.res.push({ ok: !avert.length, texte: avert.length ? `✓ ${h.nom} injectée, à voir : ${avert.join(" ; ")}` : `✓ ${h.nom} injectée` });
+    } else {
+      run.aVoir++;
+      run.res.push({ ok: false, texte: `✗ ${h.nom} non injectée (la décision reste « adopté ») — ${lignes.slice(-1)[0] || "?"}` });
+    }
+  }
+  clearInterval(minuteur);
+  _etsiLotResume(true);
+  ETSI.lotRun = null;
+  ETSI.enCours = null;
+  await loadEtSi(true);
+  if (ETSI.etatCourant) _etsiRendreCentre(ETSI.etatCourant);
+}
