@@ -586,6 +586,24 @@
     .etsi-carte-tete { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .etsi-carte-encours p { margin: 0; }
     .etsi-fini { font-size: 13px; color: #21633d; font-weight: 600; }
+    /* R2 : carte ① (Simuler) et colonne « Sortie » */
+    .etsi-options { border: 1px solid #e3e6ea; border-radius: 6px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .etsi-options legend { font-size: 11px; color: #5f6873; padding: 0 4px; }
+    .etsi-options label { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .etsi-note { margin: 0; font-size: 12px; color: #7a4a10; background: #fff8ec; border: 1px solid #f0d3a6; border-radius: 6px; padding: 8px 10px; }
+    .etsi-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .etsi-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .etsi-sortie { display: flex; flex-direction: column; gap: 10px; }
+    .etsi-sortie-tete { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .etsi-onglet { font: inherit; font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #c9ced6; background: #fff; cursor: pointer; }
+    .etsi-onglet.actif { border-color: #2a52a8; background: #e8eefb; color: #2a52a8; font-weight: 600; }
+    #etsi-journal { margin: 0; flex: 1; min-height: 200px; overflow: auto; background: #f7f7f5; border: 1px solid #e3e3e3; border-radius: 6px; padding: 8px; font-size: 11px; white-space: pre-wrap; word-break: break-word; }
+    .etsi-res { border-radius: 6px; padding: 9px 11px; font-size: 13px; line-height: 1.5; }
+    .etsi-res-encours { background: #eef3fc; border: 1px solid #c9d6f0; color: #1f4596; }
+    .etsi-res-ok { background: #eaf7ef; border: 1px solid #b7e0c4; color: #21633d; }
+    .etsi-res-err { background: #fdeceb; border: 1px solid #f0b8b0; color: #b03a2e; }
+    .etsi-res-alertes { font-size: 12px; color: #7a4a10; background: #fff8ec; border: 1px solid #f0d3a6; border-radius: 6px; padding: 8px 10px; line-height: 1.5; word-break: break-word; }
+    .etsi-res-lignes { margin: 0; font-size: 11px; white-space: pre-wrap; word-break: break-word; color: #444; }
   </style>
 </head>
 <body>
@@ -1270,8 +1288,13 @@
         </main>
         <div class="panel-resizer" id="etsi-resizer-sortie" title="Glisser pour élargir/réduire la sortie (double-clic : largeur par défaut)"></div>
         <aside class="etsi-sortie">
-          <div class="etsi-label">Sortie</div>
-          <div class="etsi-muted">Le résultat des actions s'affichera ici (prochains patchs).</div>
+          <div class="etsi-sortie-tete">
+            <button type="button" class="etsi-onglet actif" id="etsi-onglet-resume">Résultat</button>
+            <button type="button" class="etsi-onglet" id="etsi-onglet-journal">Journal complet</button>
+            <button type="button" class="etsi-btn" id="etsi-stop" disabled style="margin-left:auto">■ Arrêter</button>
+          </div>
+          <div id="etsi-resume"><div class="etsi-muted">Aucune action lancée depuis l'ouverture de la page.</div></div>
+          <pre id="etsi-journal" hidden></pre>
         </aside>
       </div>
     </div>

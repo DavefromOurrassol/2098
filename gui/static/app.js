@@ -12541,6 +12541,14 @@ function _etsiCabler() {
   });
   document.getElementById("etsi-actualiser").addEventListener("click", () => loadEtSi());
   document.getElementById("etsi-nouvelle").addEventListener("click", () => _etsiAncienPanneau(null));
+  // R2 : colonne « Sortie »
+  document.getElementById("etsi-onglet-resume").addEventListener("click", () => _etsiOnglet("resume"));
+  document.getElementById("etsi-onglet-journal").addEventListener("click", () => _etsiOnglet("journal"));
+  document.getElementById("etsi-stop").addEventListener("click", async () => {
+    const run = ETSI.enCours;
+    if (!run || !run.runId) return;
+    try { await fetch(`/api/stop/${run.runId}`, { method: "POST" }); } catch (e) { /* le flux signalera la fin */ }
+  });
 }
 
 async function loadEtSi(recharger = true) {
@@ -12613,7 +12621,8 @@ async function _etsiChoisir(hid) {
   _etsiRendreCentre(e);
 }
 
-function _etsiRendreCentre(e) {
+function _etsiRendreCentre(e) {   // R2 : étape ① dans sa carte (Simuler), « Refaire »
+  ETSI.etatCourant = e;
   const zc = document.getElementById("etsi-centre");
   const t = _etsiType(e.type);
   const f = e.hypothese || {};
@@ -12622,6 +12631,7 @@ function _etsiRendreCentre(e) {
   const noms = ETSI_ETAPES[t];
   const rejete = e.statut === "rejeté";
   const etape = e.etape === 6 ? noms.length + 1 : (e.etape || 1);
+  const refaire = ETSI.refaire === e.id && t !== "entite" && etape <= 2;
   const pills = [`<span class="etsi-pill ${ETSI_TYPES[t][1]}">${ETSI_TYPES[t][0]}</span>`];
   if (f.mode) pills.push(`<span class="etsi-pill etsi-pill-neutre">${_etsiEsc(f.mode)}</span>`);
   if (wc) pills.push('<span class="etsi-pill etsi-pill-wc">⚡ wild card</span>');
@@ -12649,15 +12659,21 @@ function _etsiRendreCentre(e) {
 
   noms.forEach((n, i) => {
     const k = i + 1;
+    if (k === 1 && t !== "entite" && (refaire || (k === etape && !rejete))) {
+      html += _etsiCarteSimuler(e, t, n, wc, refaire);
+      return;
+    }
     if (rejete && k === 2) {
       const d = e.decision || {};
       html += `<div class="etsi-carte etsi-carte-rejete"><b>${ETSI_NUM[i]} ${n}</b>
-        <span class="etsi-muted">Rejetée${d.date ? ` le ${_etsiEsc(d.date)}` : ""}${d.motif ? ` : ${_etsiEsc(d.motif)}` : ""}</span></div>`;
+        <span class="etsi-muted">Rejetée${d.date ? ` le ${_etsiEsc(_etsiDate(d.date))}` : ""}${d.motif ? ` : ${_etsiEsc(d.motif)}` : ""}</span></div>`;
       return;
     }
     if (k < etape) {
+      const refaireLien = (k === 1 && t !== "entite" && etape <= 2 && !ETSI.enCours)
+        ? ' · <a href="#" data-refaire="1">Refaire la simulation</a>' : "";
       html += `<div class="etsi-carte etsi-carte-fait"><b>${ETSI_NUM[i]} ${n}</b>
-        <span class="etsi-muted">${_etsiResumeFait(e, t, k)}</span></div>`;
+        <span class="etsi-muted">${_etsiResumeFait(e, t, k)}${refaireLien}</span></div>`;
     } else if (k === etape && !rejete) {
       html += `<section class="etsi-carte etsi-carte-encours">
         <div class="etsi-carte-tete"><b>${ETSI_NUM[i]} ${n}</b><span class="etsi-pill etsi-pill-encours">en cours</span>
@@ -12679,10 +12695,70 @@ function _etsiRendreCentre(e) {
   }));
   const b = document.getElementById("etsi-ancien");
   if (b) b.addEventListener("click", () => _etsiAncienPanneau(e.id));
+  const r = zc.querySelector("[data-refaire]");
+  if (r) r.addEventListener("click", (ev) => { ev.preventDefault(); ETSI.refaire = e.id; _etsiRendreCentre(e); });
+  _etsiCablerSimuler(e, t, wc);
+}
+
+function _etsiCarteSimuler(e, t, nom, wc, refaire) {   // R2
+  const occupe = !!ETSI.enCours;
+  const options = (t === "evenement" && !wc) ? `
+    <fieldset class="etsi-options"><legend>Options payantes</legend>
+      <label><input type="checkbox" id="etsi-opt-lecture"> Lecture IA des conséquences
+        <span class="etsi-muted">≈ 1 à 2 centimes par scénario</span></label>
+      <label><input type="checkbox" id="etsi-opt-passe"> Passe exhaustive : relire toutes les fiches
+        <span class="etsi-muted">≈ 5 à 11 centimes par scénario, ≈ 30 s par lot de 15 fiches ; coche aussi la lecture IA</span></label>
+      ${e.simulation ? '<label><input type="checkbox" id="etsi-opt-tirage"> Nouveau tirage (ignorer le cache)</label>' : ""}
+    </fieldset>
+    <p class="etsi-muted">Inutiles pour un simple événement tiré d'un article ; utiles si l'événement doit
+      changer des fiches existantes (étape ④).</p>` : "";
+  const note = wc ? `<p class="etsi-note">⚡ Wild card : la lecture IA et la passe exhaustive sont lancées d'office
+      (payant ; ≈ 30 s par lot de 15 fiches, ≈ 15 min pour deux scénarios). Le contrôle des règles de lore passe avant.</p>`
+    : (t === "signal" ? '<p class="etsi-muted">Un signal n\'a ni lecture IA ni passe exhaustive : la simulation est gratuite.</p>' : "");
+  return `<section class="etsi-carte etsi-carte-encours">
+    <div class="etsi-carte-tete"><b>① ${_etsiEsc(nom)}</b>
+      <span class="etsi-pill etsi-pill-encours">${refaire ? "à refaire" : "en cours"}</span>
+      <span class="etsi-muted">sans option payante : gratuit, quelques secondes · rien n'est écrit dans le vault</span></div>
+    ${options}${note}
+    <div class="etsi-actions">
+      <button type="button" class="etsi-btn etsi-btn-p" id="etsi-simuler" ${occupe ? "disabled" : ""}>Simuler</button>
+      ${refaire ? '<button type="button" class="etsi-btn" id="etsi-refaire-annuler">Annuler</button>' : ""}
+      ${occupe ? '<span class="etsi-muted">Une action est en cours : attendre sa fin.</span>' : ""}
+    </div>
+  </section>`;
+}
+
+function _etsiCablerSimuler(e, t, wc) {   // R2
+  const lecture = document.getElementById("etsi-opt-lecture");
+  const passe = document.getElementById("etsi-opt-passe");
+  if (lecture && passe) {
+    passe.addEventListener("change", () => { if (passe.checked) lecture.checked = true; });
+    lecture.addEventListener("change", () => { if (!lecture.checked) passe.checked = false; });
+  }
+  const ann = document.getElementById("etsi-refaire-annuler");
+  if (ann) ann.addEventListener("click", () => { ETSI.refaire = null; _etsiRendreCentre(e); });
+  const btn = document.getElementById("etsi-simuler");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const args = ["--id", e.id];
+    const tirage = document.getElementById("etsi-opt-tirage");
+    if (lecture && lecture.checked) args.push("--consequences-ia");
+    if (passe && passe.checked) args.push("--passe-exhaustive");
+    if (tirage && tirage.checked) args.push("--refaire");
+    const payant = wc || args.includes("--consequences-ia");
+    if (payant && !armer2(btn, "Confirmer (payant) ?")) return;
+    _etsiLancer(e.id, args, "① Simuler");
+  });
 }
 
 function _etsiLien(chemin, texte) {
   return chemin ? ` · <a href="#" data-obsidian="${_etsiEsc(chemin)}">${texte} ↗</a>` : "";
+}
+
+function _etsiDate(v) {   // R2 : « 2026-10-12T20:51:03 » → « 12/10/2026 20:51 »
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(v || ""));
+  if (!m) return String(v ?? "");
+  return `${m[3]}/${m[2]}/${m[1]}` + (m[4] ? ` ${m[4]}:${m[5]}` : "");
 }
 
 function _etsiResumeFait(e, t, k) {
@@ -12690,16 +12766,113 @@ function _etsiResumeFait(e, t, k) {
   const d = e.decision || {};
   if (k === 1) {
     if (t === "entite") return "vérifiée (doublons et noms proches)";
-    return `simulée${s.date ? ` le ${_etsiEsc(s.date)}` : ""}${t === "signal" ? "" : (s.passe ? " · passe exhaustive" : " · sans passe exhaustive")}`
+    return `simulée${s.date ? ` le ${_etsiEsc(_etsiDate(s.date))}` : ""}${t === "signal" ? "" : (s.passe ? " · passe exhaustive" : " · sans passe exhaustive")}`
       + _etsiLien(s.rapport, "Rapport");
   }
   if (k === 2) {
-    return `adoptée${d.date ? ` le ${_etsiEsc(d.date)}` : ""}` + (d.portee ? ` · portée ${_etsiEsc(d.portee)}` : "")
+    return `adoptée${d.date ? ` le ${_etsiEsc(_etsiDate(d.date))}` : ""}` + (d.portee ? ` · portée ${_etsiEsc(d.portee)}` : "")
       + (d.intensite ? ` · intensité ${_etsiEsc(d.intensite)}` : "");
   }
   if (k === 3) return e.statut === "injecté partiellement" ? "injectée partiellement" : "injectée dans le vault";
-  if (k === 4) return `appliquée${e.applique ? ` le ${_etsiEsc(e.applique)}` : ""}` + _etsiLien(e.checklist, "Check-list");
+  if (k === 4) return `appliquée${e.applique ? ` le ${_etsiEsc(_etsiDate(e.applique))}` : ""}` + _etsiLien(e.checklist, "Check-list");
   return "faite";
+}
+
+// ── R2 : lancer une action longue (simuler_et_si.py via /api/run) et suivre sa sortie ──
+function _etsiOnglet(quoi) {
+  const resume = document.getElementById("etsi-resume");
+  const journal = document.getElementById("etsi-journal");
+  if (!resume || !journal) return;
+  resume.hidden = quoi !== "resume";
+  journal.hidden = quoi !== "journal";
+  document.getElementById("etsi-onglet-resume").classList.toggle("actif", quoi === "resume");
+  document.getElementById("etsi-onglet-journal").classList.toggle("actif", quoi === "journal");
+}
+
+function _etsiMajResume() {
+  const z = document.getElementById("etsi-resume");
+  const run = ETSI.enCours;
+  if (!z || !run) return;
+  const s = Math.round((Date.now() - run.t0) / 1000);
+  const nom = (ETSI.liste.find(x => x.id === run.hid) || {}).nom || run.hid;
+  z.innerHTML = `<div class="etsi-res etsi-res-encours">⏳ <b>${_etsiEsc(run.libelle)}</b> en cours, ${s} s<br>
+      <span class="etsi-muted">${_etsiEsc(nom)} — ne pas recliquer ; le détail défile dans « Journal complet ».</span></div>`
+    + (run.alertes.length ? `<div class="etsi-res-alertes">${run.alertes.slice(-6).map(_etsiEsc).join("<br>")}</div>` : "");
+}
+
+async function _etsiLancer(hid, args, libelle) {
+  if (ETSI.enCours) { _etsiOnglet("resume"); return; }
+  ETSI.enCours = { hid, libelle, t0: Date.now(), lignes: [], alertes: [], runId: null };
+  const journal = document.getElementById("etsi-journal");
+  journal.textContent = `$ simuler_et_si.py ${args.join(" ")}\n`;
+  _etsiOnglet("resume");
+  _etsiMajResume();
+  if (ETSI.etatCourant && ETSI.etatCourant.id === hid) _etsiRendreCentre(ETSI.etatCourant);   // boutons grisés
+  let data = {};
+  try {
+    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ script_id: "simuler_et_si", args, force_llm_override: !!State.forceLlmOverride }) });
+    data = await res.json();
+  } catch (err) {
+    data = { error: `Erreur réseau : ${err.message}` };
+  }
+  if (!data.run_id) {
+    _etsiTerminer(false, data.error === "Un script est déjà en cours"
+      ? "un autre script tourne déjà dans le GUI : attendre sa fin" : (data.error || "lancement refusé"));
+    return;
+  }
+  ETSI.enCours.runId = data.run_id;
+  document.getElementById("etsi-stop").disabled = false;
+  ETSI.minuteur = setInterval(_etsiMajResume, 1000);
+  const es = new EventSource(`/api/stream/${data.run_id}`);
+  es.onmessage = (ev) => {
+    const run = ETSI.enCours;
+    if (!run) { es.close(); return; }
+    const l = ev.data;
+    if (l.startsWith("[DONE]")) {
+      es.close();
+      const m = l.match(/code=(-?\d+)/);
+      _etsiTerminer(!!m && parseInt(m[1], 10) === 0, m && m[1] !== "0" ? `code de sortie ${m[1]}` : "");
+      return;
+    }
+    run.lignes.push(l);
+    journal.textContent += l + "\n";
+    journal.scrollTop = journal.scrollHeight;
+    if (/^\s*(⚠|✗|\[ERROR\]|\[STOP\])/.test(l)) run.alertes.push(l.trim());
+  };
+  es.onerror = () => { es.close(); if (ETSI.enCours) _etsiTerminer(false, "connexion au serveur perdue"); };
+}
+
+async function _etsiTerminer(ok, raison) {
+  clearInterval(ETSI.minuteur);
+  const run = ETSI.enCours;
+  ETSI.enCours = null;
+  const stop = document.getElementById("etsi-stop");
+  if (stop) stop.disabled = true;
+  if (!run) return;
+  const s = Math.round((Date.now() - run.t0) / 1000);
+  const duree = s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+  const nom = (ETSI.liste.find(x => x.id === run.hid) || {}).nom || run.hid;
+  const derniere = run.lignes.filter(x => x.trim()).slice(-3);
+  const z = document.getElementById("etsi-resume");
+  z.innerHTML = `<div class="etsi-res ${ok ? "etsi-res-ok" : "etsi-res-err"}">${ok ? "✓" : "✗"} <b>${_etsiEsc(run.libelle)}</b>
+      — ${_etsiEsc(nom)} (${duree})${raison ? `<br>${_etsiEsc(raison)}` : ""}</div>`
+    + (run.alertes.length ? `<div class="etsi-label">À voir</div><div class="etsi-res-alertes">${run.alertes.slice(-8).map(_etsiEsc).join("<br>")}</div>` : "")
+    + (!ok && derniere.length ? `<div class="etsi-label">Dernières lignes</div><pre class="etsi-res-lignes">${derniere.map(_etsiEsc).join("\n")}</pre>` : "")
+    + '<div class="etsi-muted" id="etsi-maj">Mise à jour du parcours…</div>';
+  ETSI.refaire = null;
+  await _etsiRafraichir(run.hid);
+  const maj = document.getElementById("etsi-maj");
+  if (maj) maj.remove();
+}
+
+async function _etsiRafraichir(hid) {   // R2 : relit l'état d'une hypothèse après une action
+  const e = await _etsiPost("/api/et_si/statut", { id: hid });
+  if (e.error || !e.id) return;
+  const h = ETSI.liste.find(x => x.id === hid);
+  if (h) Object.assign(h, { etat: e, statut: e.statut, etape: e.etape, alertes: (e.alertes || []).length });
+  _etsiRendreListe();
+  if (ETSI.choisi === hid) _etsiRendreCentre(e);
 }
 
 async function _etsiAncienPanneau(hid) {
