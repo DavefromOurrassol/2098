@@ -50,7 +50,7 @@ def _fiche_u3at(hid):   # U3at : fiche lisible de l'hypothèse pour le GUI
         return None
     fiche = {}
     for k in ("nom", "type", "date", "mode", "categorie", "scenario_ref", "scenarios",
-              "role", "etat", "description"):
+              "role", "etat", "description", "wild_card"):   # R1 : wild_card
         v = brut.get(k)
         if v in (None, "", []):
             continue
@@ -58,7 +58,7 @@ def _fiche_u3at(hid):   # U3at : fiche lisible de l'hypothèse pour le GUI
     return fiche
 
 
-def etat(hid):
+def etat(hid, modifiees=None):   # R1 : modifiees précalculées pour la liste
     d = ed.charger().get(hid) or {}
     sim, dec = d.get("simulation") or {}, d.get("decision") or {}
     st = ed.statut(hid, d)
@@ -75,7 +75,8 @@ def etat(hid):
         except (OSError, ValueError):
             applique = "?"
 
-    modifiee = hypothese_modifiee(hid) if sim else False
+    modifiee = (((hid in modifiees) if modifiees is not None else hypothese_modifiee(hid))
+                if sim else False)   # R1
     applique = None
     if journal.exists():
         try:
@@ -138,11 +139,63 @@ def etat(hid):
     }
 
 
+def modifiees_toutes():   # R1 : un seul appel à --dossiers pour toute la liste
+    try:
+        r = subprocess.run([sys.executable, str(GEN / "simuler_et_si.py"), "--dossiers"], cwd=GEN,
+                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    out, courant = set(), None
+    for ligne in r.stdout.splitlines():
+        if ligne.startswith("- "):
+            courant = ligne[2:].split(" :", 1)[0].strip()
+        elif courant and "hypothèse modifiée" in ligne:
+            out.add(courant)
+    return out
+
+
+def etat_tous():   # R1 : liste de l'écran « Et si ? » (lecture seule, aucun appel IA)
+    from concurrent.futures import ThreadPoolExecutor   # R1b : --lister et --dossiers en parallèle
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        f_modifiees = pool.submit(modifiees_toutes)
+        r = subprocess.run([sys.executable, str(GEN / "simuler_et_si.py"), "--lister", "--json"], cwd=GEN,
+                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    modifiees_pretes = f_modifiees.result()
+    try:
+        hyps = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"ok": False, "error": (r.stderr or r.stdout or "liste illisible").strip()[-500:]}
+    modifiees = modifiees_pretes
+    out = []
+    for h in hyps:
+        hid = str(h.get("id") or "").strip()
+        if not hid:
+            continue
+        try:
+            e = etat(hid, modifiees)
+        except Exception as ex:  # noqa: BLE001 -- une hypothèse illisible ne casse pas la liste
+            e = {"type": h.get("type") or "evenement", "statut": "?", "etape": 0,
+                 "alertes": [f"état illisible : {ex}"], "hypothese": None}
+        fiche = e.get("hypothese") or {}
+        out.append({"id": hid, "nom": fiche.get("nom") or h.get("nom") or hid, "type": e.get("type"),
+                    "date": h.get("date", fiche.get("date")), "wild_card": bool(h.get("wild_card")),
+                    "scenarios": fiche.get("scenarios"), "statut": e.get("statut"), "etape": e.get("etape"),
+                    "invalide": bool(h.get("erreurs")), "alertes": len(e.get("alertes") or []),
+                    "etat": e})   # R1b : nom lu dans la fiche ; état complet (clic sans attente)
+    return {"ok": True, "hypotheses": out}
+
+
 def main():
     ap = argparse.ArgumentParser(description="État du parcours d'une hypothèse (lecture seule).")
-    ap.add_argument("--id", required=True)
+    ap.add_argument("--id")
+    ap.add_argument("--tous", action="store_true", help="R1 : toutes les hypothèses (liste du GUI)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if a.tous:   # R1
+        print(json.dumps(etat_tous(), ensure_ascii=False))
+        return
+    if not (a.id or "").strip():
+        ap.error("--id ou --tous requis")
     e = etat(a.id.strip())
     if a.json:
         print(json.dumps(e, ensure_ascii=False))

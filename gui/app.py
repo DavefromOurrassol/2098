@@ -2968,6 +2968,25 @@ def et_si_statut():
         return jsonify({"error": (r.stderr or r.stdout or "réponse illisible").strip()[-500:]}), 500
 
 
+@app.route("/api/et_si/liste", methods=["POST"])
+def et_si_liste():   # R1 : écran « Et si ? », liste avec statut et étape (lecture seule)
+    pipeline_dir = Path(load_config().get("pipeline_dir", ""))
+    try:
+        r = subprocess.run([sys.executable, "et_si_statut.py", "--tous", "--json"], cwd=pipeline_dir,
+                           capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "Délai dépassé (180 s)"}), 504
+    except FileNotFoundError:
+        return jsonify({"error": f"et_si_statut.py introuvable dans {pipeline_dir}"}), 500
+    try:
+        payload = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return jsonify({"error": (r.stderr or r.stdout or "réponse illisible").strip()[-500:]}), 500
+    if not payload.get("ok"):
+        return jsonify({"error": payload.get("error", "erreur inconnue")}), 500
+    return jsonify(payload)
+
+
 @app.route("/api/et_si/injecter/<action>", methods=["POST"])
 def et_si_injecter(action):
     if action not in ("apercu", "injecter", "liste"):   # PATCH_S27_GUI_SAUTER

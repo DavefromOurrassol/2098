@@ -122,7 +122,12 @@ function _navGroupeReplieU3ap(nav, cle, titre, elements, ouvertDefaut) {
 function construireGroupesNavU3ap(nav, quand) {
   if (quand === 'avant') {
     nav.appendChild(makeSectionLabel('Ajouter au monde'));
-    _navScriptsU3ap(['simuler_et_si']).forEach(e => nav.appendChild(e));
+    nav.appendChild(makeNavItem('etsi', '🔮', 'Et si ?', null, 'tab'));   // R1
+    _navScriptsU3ap(['simuler_et_si']).forEach(e => {   // R1 : l'ancien panneau reste accessible
+      const l = e.querySelector('.label');
+      if (l) l.textContent = 'Simulateur (ancien panneau)';
+      nav.appendChild(e);
+    });
     // U4k : groupe « Outils directs (ancien, avancé) » retiré (porte unique « et si ? »)
     nav.appendChild(makeDivider());
     nav.appendChild(makeSectionLabel('Sources'));
@@ -439,6 +444,7 @@ function showTab(tab) {
     if (tab === 'lore_propositions') loadLorePropositions();
     if (tab === 'review')    loadReview();
     if (tab === 'config')    loadConfigForm();
+    if (tab === 'etsi')      loadEtSi(!ETSI.liste.length);   // R1 / R1b : liste gardée
   }
 }
 
@@ -12460,3 +12466,290 @@ async function _panneauOuvrirDansVSCode(chemin, statusEl) {
     showYamlStatus(statusEl, 'error', `Erreur réseau : ${e.message}`);
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// R1 (20 décembre 2026) : écran « Et si ? » — liste des hypothèses, en-tête,
+// frise et cartes d'étapes (lecture seule). Les actions arrivent avec R2-R5 ;
+// en attendant, « Ouvrir dans l'ancien panneau » mène au formulaire existant.
+// Routes : /api/et_si/liste (R1), /api/et_si/statut. Aucun appel IA.
+// ════════════════════════════════════════════════════════════════════════════
+const ETSI = { liste: [], filtreType: "", recherche: "", choisi: null, cable: false,
+               ouverts: { poursuivre: true, main: true, terminees: false, rejetees: false } };
+const ETSI_ETAPES = {
+  evenement: ["Tester", "Décider", "Injecter", "Appliquer", "À la main"],
+  signal: ["Simuler", "Décider", "Injecter"],
+  entite: ["Vérifier", "Décider", "Injecter"],
+};
+const ETSI_NUM = ["①", "②", "③", "④", "⑤"];
+const ETSI_TYPES = {
+  evenement: ["événement", "etsi-pill-ev"], signal: ["signal", "etsi-pill-sig"], entite: ["entité", "etsi-pill-ent"],
+};
+const ETSI_GROUPES = [["poursuivre", "À poursuivre"], ["main", "Étape ⑤ à la main"],
+                      ["terminees", "Terminées"], ["rejetees", "Rejetées"]];
+const ETSI_A_VENIR = {
+  evenement: ["simulation chiffrée, lecture IA, passe exhaustive", "adopter ou rejeter",
+              "écrit la fiche d'événement dans le vault", "trajectoires, relations, carte",
+              "fiches au passé, phrases, articles, règle de lore"],
+  signal: ["faits imposés au récit du signal", "adopter ou rejeter", "écrit le signal dans les fiches variables visées"],
+  entite: ["doublons et noms proches", "adopter ou rejeter", "crée l'entité et ses instances (≈ 6 à 8 min)"],
+};
+
+function _etsiEsc(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+async function _etsiPost(url, body) {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify(body || {}) });
+    return await res.json();
+  } catch (e) {
+    return { error: `Erreur réseau : ${e.message}` };
+  }
+}
+
+function _etsiType(t) { return ETSI_ETAPES[t] ? t : "evenement"; }
+
+function _etsiGroupe(h) {
+  if (h.statut === "rejeté") return "rejetees";
+  if (h.etape === 6) return "terminees";
+  if (h.etape === 5) return "main";
+  return "poursuivre";
+}
+
+function _etsiLibelleEtape(h) {
+  if (h.statut === "rejeté") return "rejetée";
+  if (h.etape === 6) return "terminée";
+  const noms = ETSI_ETAPES[_etsiType(h.type)];
+  const i = (h.etape || 1) - 1;
+  return noms[i] ? `${ETSI_NUM[i]} ${noms[i]} — à faire` : (h.statut || "?");
+}
+
+function _etsiCabler() {
+  if (ETSI.cable) return;
+  ETSI.cable = true;
+  document.querySelectorAll("#etsi-filtres button").forEach(b => {
+    b.addEventListener("click", () => {
+      ETSI.filtreType = b.dataset.type || "";
+      document.querySelectorAll("#etsi-filtres button").forEach(x => x.classList.toggle("actif", x === b));
+      _etsiRendreListe();
+    });
+  });
+  document.getElementById("etsi-recherche").addEventListener("input", (ev) => {
+    ETSI.recherche = ev.target.value.trim().toLowerCase();
+    _etsiRendreListe();
+  });
+  document.getElementById("etsi-actualiser").addEventListener("click", () => loadEtSi());
+  document.getElementById("etsi-nouvelle").addEventListener("click", () => _etsiAncienPanneau(null));
+}
+
+async function loadEtSi(recharger = true) {
+  _etsiCabler();
+  if (!recharger) {   // R1b : retour sur l'écran, liste déjà chargée
+    _etsiRendreListe();
+    if (ETSI.choisi) _etsiChoisir(ETSI.choisi);
+    return;
+  }
+  const zl = document.getElementById("etsi-liste-items");
+  zl.innerHTML = '<div class="etsi-muted">Chargement de la liste… (relit toutes les hypothèses)</div>';
+  const d = await _etsiPost("/api/et_si/liste", {});
+  if (d.error || !d.ok) {
+    zl.innerHTML = `<div class="etsi-erreur">✗ ${_etsiEsc(d.error || "réponse illisible")}</div>`;
+    return;
+  }
+  ETSI.liste = d.hypotheses || [];
+  _etsiRendreListe();
+  if (ETSI.choisi && ETSI.liste.some(h => h.id === ETSI.choisi)) _etsiChoisir(ETSI.choisi);
+}
+
+function _etsiRendreListe() {
+  const zl = document.getElementById("etsi-liste-items");
+  zl.innerHTML = "";
+  const visibles = ETSI.liste.filter(h =>
+    (!ETSI.filtreType || _etsiType(h.type) === ETSI.filtreType) &&
+    (!ETSI.recherche || `${h.nom} ${h.id} ${(h.scenarios || []).join(" ")}`.toLowerCase().includes(ETSI.recherche)));
+  if (!visibles.length) {
+    zl.innerHTML = '<div class="etsi-muted">Aucune hypothèse ne correspond.</div>';
+    return;
+  }
+  ETSI_GROUPES.forEach(([cle, titre]) => {
+    const hs = visibles.filter(h => _etsiGroupe(h) === cle);
+    if (!hs.length) return;
+    const ent = document.createElement("button");
+    ent.type = "button";
+    ent.className = "etsi-groupe";
+    ent.textContent = `${ETSI.ouverts[cle] ? "▾" : "▸"} ${titre} · ${hs.length}`;
+    ent.addEventListener("click", () => { ETSI.ouverts[cle] = !ETSI.ouverts[cle]; _etsiRendreListe(); });
+    zl.appendChild(ent);
+    if (!ETSI.ouverts[cle]) return;
+    hs.forEach(h => {
+      const t = _etsiType(h.type);
+      const [libT, clsT] = h.wild_card ? ["wild card", "etsi-pill-wc"] : ETSI_TYPES[t];
+      const quand = t === "entite" ? (h.date ? `née en ${h.date}` : "") : (h.date ?? "");
+      const sc = Array.isArray(h.scenarios) ? (h.scenarios.length > 2 ? `${h.scenarios.length} scénarios` : h.scenarios.join(", "))
+        : (h.scenarios || "");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "etsi-item" + (h.id === ETSI.choisi ? " choisi" : "");
+      b.innerHTML = `<span class="etsi-item-nom">${h.wild_card ? "⚡ " : ""}${_etsiEsc(h.nom)}</span>
+        <span class="etsi-item-meta"><span class="etsi-pill ${clsT}">${libT}</span>${_etsiEsc([quand, sc].filter(Boolean).join(" · "))}</span>
+        <span class="etsi-item-etape">${_etsiEsc(_etsiLibelleEtape(h))}${h.invalide ? " · ⚠ invalide" : (h.alertes ? ` · ⚠ ${h.alertes}` : "")}</span>`;
+      b.addEventListener("click", () => _etsiChoisir(h.id));
+      zl.appendChild(b);
+    });
+  });
+}
+
+async function _etsiChoisir(hid) {
+  ETSI.choisi = hid;
+  _etsiRendreListe();
+  const zc = document.getElementById("etsi-centre");
+  const h0 = ETSI.liste.find(x => x.id === hid);   // R1b : état déjà lu avec la liste
+  if (h0 && h0.etat && h0.etat.id) { _etsiRendreCentre(h0.etat); return; }
+  zc.innerHTML = '<div class="etsi-muted">Chargement du parcours…</div>';
+  const e = await _etsiPost("/api/et_si/statut", { id: hid });
+  if (ETSI.choisi !== hid) return;   // un autre choix entre-temps
+  if (e.error) { zc.innerHTML = `<div class="etsi-erreur">✗ ${_etsiEsc(e.error)}</div>`; return; }
+  _etsiRendreCentre(e);
+}
+
+function _etsiRendreCentre(e) {
+  const zc = document.getElementById("etsi-centre");
+  const t = _etsiType(e.type);
+  const f = e.hypothese || {};
+  const h = ETSI.liste.find(x => x.id === e.id) || {};
+  const wc = f.wild_card === true || h.wild_card;
+  const noms = ETSI_ETAPES[t];
+  const rejete = e.statut === "rejeté";
+  const etape = e.etape === 6 ? noms.length + 1 : (e.etape || 1);
+  const pills = [`<span class="etsi-pill ${ETSI_TYPES[t][1]}">${ETSI_TYPES[t][0]}</span>`];
+  if (f.mode) pills.push(`<span class="etsi-pill etsi-pill-neutre">${_etsiEsc(f.mode)}</span>`);
+  if (wc) pills.push('<span class="etsi-pill etsi-pill-wc">⚡ wild card</span>');
+  if (f.categorie) pills.push(`<span class="etsi-pill etsi-pill-neutre">${_etsiEsc(f.categorie)}</span>`);
+  const sc = Array.isArray(f.scenarios) ? f.scenarios.join(", ") : (f.scenarios || "");
+  const meta = [t === "entite" ? (f.date ? `née en ${f.date}` : "") : (f.date ?? ""),
+                f.scenario_ref ? `référence : ${f.scenario_ref}` : "", sc ? `scénarios : ${sc}` : "",
+                `statut : ${e.statut}`].filter(Boolean).join(" · ");
+
+  let html = `<div class="etsi-tete"><div class="etsi-tete-ligne">${pills.join("")}
+      <span class="etsi-meta">${_etsiEsc(meta)}</span></div>
+    <h2 class="etsi-titre">${_etsiEsc(f.nom || e.id)}</h2>
+    ${f.description ? `<p class="etsi-desc">${_etsiEsc(f.description)}</p>` : ""}
+    ${f.role ? `<p class="etsi-desc"><b>Rôle</b> : ${_etsiEsc(f.role)}${f.etat ? ` · <b>État</b> : ${_etsiEsc(f.etat)}` : ""}</p>` : ""}
+  </div>`;
+  if ((e.alertes || []).length) {
+    html += `<div class="etsi-alertes">${e.alertes.map(a => `⚠ ${_etsiEsc(a)}`).join("<br>")}</div>`;
+  }
+  html += '<nav class="etsi-frise" aria-label="Étapes">' + noms.map((n, i) => {
+    const k = i + 1;
+    const cls = rejete && k === 2 ? "rejete" : (k < etape ? "fait" : (k === etape ? "encours" : "avenir"));
+    const marque = cls === "fait" ? "✓ " : (cls === "rejete" ? "✗ " : "");
+    return `<span class="etsi-frise-${cls}">${marque}${ETSI_NUM[i]} ${n}</span>`;
+  }).join('<span class="etsi-frise-sep">—</span>') + "</nav>";
+
+  noms.forEach((n, i) => {
+    const k = i + 1;
+    if (rejete && k === 2) {
+      const d = e.decision || {};
+      html += `<div class="etsi-carte etsi-carte-rejete"><b>${ETSI_NUM[i]} ${n}</b>
+        <span class="etsi-muted">Rejetée${d.date ? ` le ${_etsiEsc(d.date)}` : ""}${d.motif ? ` : ${_etsiEsc(d.motif)}` : ""}</span></div>`;
+      return;
+    }
+    if (k < etape) {
+      html += `<div class="etsi-carte etsi-carte-fait"><b>${ETSI_NUM[i]} ${n}</b>
+        <span class="etsi-muted">${_etsiResumeFait(e, t, k)}</span></div>`;
+    } else if (k === etape && !rejete) {
+      html += `<section class="etsi-carte etsi-carte-encours">
+        <div class="etsi-carte-tete"><b>${ETSI_NUM[i]} ${n}</b><span class="etsi-pill etsi-pill-encours">en cours</span>
+          <span class="etsi-muted">${_etsiEsc(ETSI_A_VENIR[t][i] || "")}</span></div>
+        <p class="etsi-muted">Les boutons de cette étape arrivent dans ce panneau avec les prochains patchs.
+          En attendant, l'ancien panneau garde toutes les actions.</p>
+        <div><button type="button" class="etsi-btn etsi-btn-p" id="etsi-ancien">Ouvrir dans l'ancien panneau</button></div>
+      </section>`;
+    } else {
+      html += `<div class="etsi-carte etsi-carte-avenir"><b>${ETSI_NUM[i]} ${n}</b>
+        <span>${_etsiEsc(ETSI_A_VENIR[t][i] || "")}</span></div>`;
+    }
+  });
+  if (e.etape === 6) html += '<div class="etsi-fini">✓ Parcours terminé.</div>';
+  zc.innerHTML = html;
+  zc.querySelectorAll("[data-obsidian]").forEach(a => a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    _panneauOuvrirDansObsidian(a.dataset.obsidian);
+  }));
+  const b = document.getElementById("etsi-ancien");
+  if (b) b.addEventListener("click", () => _etsiAncienPanneau(e.id));
+}
+
+function _etsiLien(chemin, texte) {
+  return chemin ? ` · <a href="#" data-obsidian="${_etsiEsc(chemin)}">${texte} ↗</a>` : "";
+}
+
+function _etsiResumeFait(e, t, k) {
+  const s = e.simulation || {};
+  const d = e.decision || {};
+  if (k === 1) {
+    if (t === "entite") return "vérifiée (doublons et noms proches)";
+    return `simulée${s.date ? ` le ${_etsiEsc(s.date)}` : ""}${t === "signal" ? "" : (s.passe ? " · passe exhaustive" : " · sans passe exhaustive")}`
+      + _etsiLien(s.rapport, "Rapport");
+  }
+  if (k === 2) {
+    return `adoptée${d.date ? ` le ${_etsiEsc(d.date)}` : ""}` + (d.portee ? ` · portée ${_etsiEsc(d.portee)}` : "")
+      + (d.intensite ? ` · intensité ${_etsiEsc(d.intensite)}` : "");
+  }
+  if (k === 3) return e.statut === "injecté partiellement" ? "injectée partiellement" : "injectée dans le vault";
+  if (k === 4) return `appliquée${e.applique ? ` le ${_etsiEsc(e.applique)}` : ""}` + _etsiLien(e.checklist, "Check-list");
+  return "faite";
+}
+
+async function _etsiAncienPanneau(hid) {
+  await showScript("simuler_et_si");
+  if (!hid) return;
+  // Présélectionne l'hypothèse dans la liste de l'ancien panneau (chargée en asynchrone).
+  for (let essai = 0; essai < 30; essai++) {
+    const sel = document.querySelector('#form-body [data-slug-type="hypotheses_et_si"]');
+    if (sel && [...sel.options].some(o => o.value === hid)) {
+      sel.value = hid;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+    await new Promise(r => setTimeout(r, 200));
+  }
+}
+
+// R1b (20 décembre 2026) : poignées de l'écran « Et si ? ». La sortie est à DROITE de sa
+// poignée (initPanelResizer) ; la liste est à GAUCHE de la sienne (largeur = souris − bord gauche).
+initPanelResizer('#tab-etsi .etsi-sortie', 'etsi-resizer-sortie', 'ourrassol_etsi_sortie_largeur');
+(function initEtsiListeResizer() {
+  const panel = document.querySelector('#tab-etsi .etsi-liste');
+  const resizer = document.getElementById('etsi-resizer-liste');
+  if (!panel || !resizer) return;
+  const CLE = 'ourrassol_etsi_liste_largeur', MIN = 200, MAX = 600;
+  try {
+    const l = parseInt(localStorage.getItem(CLE), 10);
+    if (l >= MIN && l <= MAX) panel.style.width = `${l}px`;
+  } catch (e) { /* stockage indisponible */ }
+  let tire = false;
+  resizer.addEventListener('mousedown', (e) => {
+    tire = true;
+    resizer.classList.add('dragging');
+    document.body.classList.add('panel-resizing');
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!tire) return;
+    const l = Math.max(MIN, Math.min(MAX, e.clientX - panel.getBoundingClientRect().left));
+    panel.style.width = `${l}px`;
+  });
+  document.addEventListener('mouseup', () => {
+    if (!tire) return;
+    tire = false;
+    resizer.classList.remove('dragging');
+    document.body.classList.remove('panel-resizing');
+    try { localStorage.setItem(CLE, String(parseInt(panel.style.width, 10))); } catch (e) { /* rien */ }
+  });
+  resizer.addEventListener('dblclick', () => {
+    panel.style.width = '';
+    try { localStorage.removeItem(CLE); } catch (e) { /* rien */ }
+  });
+})();
