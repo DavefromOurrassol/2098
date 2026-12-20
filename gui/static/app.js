@@ -10889,6 +10889,7 @@ function buildAssistantHypothese() {
       [btnLot, btnSugg, btnProposer, btnVerifier, btnAjouter].forEach(x => { x.disabled = false; });
       btnAjouter.disabled = !!btnAjouter.dataset.verrou;
       if (ajoutes) {
+        document.dispatchEvent(new CustomEvent('etsi:hypotheses'));   // R5a
         const sel = document.querySelector('#form-body [data-slug-type="hypotheses_et_si"]');
         if (sel) await rafraichirChampDynamique(sel);
         const panneau = document.querySelector('#form-body .yaml-panel[data-yaml-path="et_si/hypotheses.yaml"]');
@@ -11041,6 +11042,7 @@ function buildAssistantHypothese() {
     occupe(false);
     afficher(statut, data, data.message ? `✓ ${data.message}` : '');
     if (data.ok) {
+      document.dispatchEvent(new CustomEvent('etsi:hypotheses'));   // R5a
       afficherBlocEnregistre(statut, data);   // U4x : le bloc est vidé juste après, on montre ce qui est écrit
       // v7.8.1 : garde-fou contre le double ajout -- l'idée et le bloc sont
       // vidés, « Ajouter » reste verrouillé jusqu'à un nouveau bloc.
@@ -11095,11 +11097,19 @@ function buildAssistantHypothese() {
       bloc.value = '';
       delete btnRemplacer.dataset.id;
       await rafraichirListes();
+      document.dispatchEvent(new CustomEvent('etsi:hypotheses'));   // R5a
     } else {
       btnRemplacer.disabled = false;
     }
   });
 
+  wrapper.chargerHypothese = async (id) => {   // R5a : « ✏️ Modifier » de l'écran « Et si ? »
+    await remplirModif();
+    selModif.value = id;
+    if (selModif.value !== id) { statut.style.color = '#b03a2e'; statut.textContent = `✗ ${id} introuvable dans hypotheses.yaml.`; return; }
+    btnCharger.click();
+    btnCharger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   return wrapper;
 }
 
@@ -12540,7 +12550,7 @@ function _etsiCabler() {
     _etsiRendreListe();
   });
   document.getElementById("etsi-actualiser").addEventListener("click", () => loadEtSi());
-  document.getElementById("etsi-nouvelle").addEventListener("click", () => _etsiAncienPanneau(null));
+  document.getElementById("etsi-nouvelle").addEventListener("click", () => _etsiVolet(null));   // R5a
   // R2 : colonne « Sortie »
   document.getElementById("etsi-onglet-resume").addEventListener("click", () => _etsiOnglet("resume"));
   document.getElementById("etsi-onglet-journal").addEventListener("click", () => _etsiOnglet("journal"));
@@ -12643,7 +12653,8 @@ function _etsiRendreCentre(e) {   // R2 : ① dans sa carte ; R3 : ② ③ ④ d
                 `statut : ${e.statut}`].filter(Boolean).join(" · ");
 
   let html = `<div class="etsi-tete"><div class="etsi-tete-ligne">${pills.join("")}
-      <span class="etsi-meta">${_etsiEsc(meta)}</span></div>
+      <span class="etsi-meta">${_etsiEsc(meta)}</span>
+      <button type="button" class="etsi-lien etsi-modifier" id="etsi-modifier" ${occupe ? "disabled" : ""}>✏️ Modifier</button></div>
     <h2 class="etsi-titre">${_etsiEsc(f.nom || e.id)}</h2>
     ${f.description ? `<p class="etsi-desc">${_etsiEsc(f.description)}</p>` : ""}
     ${f.role ? `<p class="etsi-desc"><b>Rôle</b> : ${_etsiEsc(f.role)}${f.etat ? ` · <b>État</b> : ${_etsiEsc(f.etat)}` : ""}</p>` : ""}
@@ -12697,6 +12708,8 @@ function _etsiRendreCentre(e) {   // R2 : ① dans sa carte ; R3 : ② ③ ④ d
   }));
   const b = document.getElementById("etsi-ancien");
   if (b) b.addEventListener("click", () => _etsiAncienPanneau(e.id));
+  const bm = document.getElementById("etsi-modifier");   // R5a
+  if (bm) bm.addEventListener("click", () => _etsiVolet(e.id));
   const r = zc.querySelector("[data-refaire]");
   if (r) r.addEventListener("click", (ev) => { ev.preventDefault(); ETSI.refaire = e.id; _etsiRendreCentre(e); });
   const ann = zc.querySelector("[data-annuler]");
@@ -12766,8 +12779,8 @@ function _etsiCarteEtape(e, t, k, nom, wc, occupe) {
       <div class="etsi-actions"><button type="button" class="etsi-btn etsi-btn-p" id="etsi-manuel" ${dis}>Marquer comme appliquée à la main</button>
         <span class="etsi-muted">Range l'hypothèse dans « Terminées » (pas d'étape ⑤) ; « Rouvrir » reste possible.</span></div>`}
       <div class="etsi-actions">
-        <button type="button" class="etsi-btn" id="etsi-appliquer-apercu" ${dis}>Aperçu de l'application</button>
-        <button type="button" class="etsi-btn etsi-btn-p" id="etsi-appliquer" ${dis}>Appliquer</button>
+        ${e.operations ? `<button type="button" class="etsi-btn" id="etsi-appliquer-apercu" ${dis}>Aperçu de l'application</button>
+        <button type="button" class="etsi-btn etsi-btn-p" id="etsi-appliquer" ${dis}>Appliquer</button>` : ""}
         ${attente}
       </div></section>`;
   }
@@ -13485,7 +13498,43 @@ function _etsi5Contenu(cle, e, m, zone) {
   if (cle === "fin") {
     (m.scenarios || []).forEach(sc => zone.append(ligne(...(m.fin || []).map(f =>
       _etsi5Bouton(`${f.libelle} — ${sc}`, () => act(`${f.libelle} (${sc})`, "lancer", f.action, { scenario: sc }, f.action !== "resume"),
-                   f.action === "resume" ? { confirmer: "Confirmer (appel IA payant) ?" } : {})))));
+                   f.action === "audit" ? {} : { confirmer: f.action === "resume" ? "Confirmer (appel IA payant) ?" : "Confirmer (appel IA) ?" })))));
     zone.append(txt("Site, si des articles ont été corrigés : python3 generator/chapos_revues.py puis bash generator/publier_site.sh (terminal)."));
   }
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// R5a (20 décembre 2026) : volet « Nouvelle hypothèse » dans l'écran « Et si ? »
+// (même assistant que l'ancien panneau : Proposer, suggestions, wild cards, lot, Vérifier,
+// Ajouter, Modifier/Remplacer) ; « ✏️ Modifier » depuis l'en-tête d'une hypothèse.
+// ════════════════════════════════════════════════════════════════════════════
+function _etsiVolet(idModif) {
+  if (ETSI.choisi) ETSI.avantVolet = ETSI.choisi;
+  ETSI.choisi = null;
+  ETSI.etatCourant = null;
+  _etsiRendreListe();
+  if (!ETSI.volet) {
+    ETSI.volet = buildAssistantHypothese();
+    delete ETSI.volet.dataset.modeOnly;   // l'ancien panneau ne doit pas le masquer
+    ETSI.volet.style.display = "";
+    const aide = ETSI.volet.querySelector(".yaml-form-zone > .option-desc");
+    if (aide) aide.textContent = "Écris l'idée librement (date, chiffres, point d'arrivée…), puis « ✨ Proposer » : "
+      + "l'IA remplit l'hypothèse complète (un appel IA). Corrige le bloc si besoin, « Vérifier », puis « Ajouter ». "
+      + "Rien n'est écrit avant « Ajouter ». La nouvelle hypothèse apparaît ensuite dans la liste, à « ① Tester ».";
+  }
+  const zc = document.getElementById("etsi-centre");
+  zc.innerHTML = "";
+  const retour = _el("button", { type: "button", class: "etsi-lien", text: "← Retour" });
+  retour.addEventListener("click", () => {
+    const hid = ETSI.avantVolet;
+    if (hid && ETSI.liste.some(h => h.id === hid)) { _etsiChoisir(hid); return; }
+    zc.innerHTML = '<div class="etsi-muted">Choisis une hypothèse dans la liste.</div>';
+  });
+  zc.append(_el("div", { class: "etsi-volet-barre" }, retour,
+    _el("span", { class: "etsi-muted", text: idModif ? "Modifier l'hypothèse, puis « Vérifier » et « Remplacer »."
+      : "Le brouillon reste ici si tu reviens à la liste." })), ETSI.volet);
+  if (idModif) ETSI.volet.chargerHypothese(idModif);
+}
+
+// La liste se relit quand l'assistant a écrit dans hypotheses.yaml (Ajouter, lot, Remplacer).
+document.addEventListener("etsi:hypotheses", () => { if (ETSI.cable) loadEtSi(true); });
