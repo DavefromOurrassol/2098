@@ -2968,6 +2968,25 @@ def et_si_statut():
         return jsonify({"error": (r.stderr or r.stdout or "réponse illisible").strip()[-500:]}), 500
 
 
+@app.route("/api/et_si/clore/<action>", methods=["POST"])
+def et_si_clore(action):   # R4 : clore / rouvrir une hypothèse, ou la marquer appliquée à la main
+    pipeline_dir = Path(load_config().get("pipeline_dir", ""))
+    hid = str((request.get_json() or {}).get("id") or "").strip()
+    if not hid:
+        return jsonify({"error": "choisis d'abord une hypothèse dans la liste"}), 400
+    if action not in ("clore", "rouvrir", "manuel"):
+        return jsonify({"error": f"demande inconnue : {action}"}), 404
+    try:
+        r = subprocess.run([sys.executable, "et_si_statut.py", "--id", hid, f"--{action}"], cwd=pipeline_dir,
+                           capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "Délai dépassé (90 s)"}), 504
+    except FileNotFoundError:
+        return jsonify({"error": f"et_si_statut.py introuvable dans {pipeline_dir}"}), 500
+    sortie = "\n".join(s for s in (r.stdout.strip(), r.stderr.strip()) if s)
+    return jsonify({"ok": r.returncode == 0, "sortie": sortie})
+
+
 @app.route("/api/et_si/liste", methods=["POST"])
 def et_si_liste():   # R1 : écran « Et si ? », liste avec statut et étape (lecture seule)
     pipeline_dir = Path(load_config().get("pipeline_dir", ""))

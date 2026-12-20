@@ -12685,7 +12685,11 @@ function _etsiRendreCentre(e) {   // R2 : ① dans sa carte ; R3 : ② ③ ④ d
         <span>${_etsiEsc(ETSI_A_VENIR[t][i] || "")}</span></div>`;
     }
   });
-  if (e.etape === 6) html += '<div class="etsi-fini">✓ Parcours terminé.</div>';
+  if (e.etape === 6) {   // R4 : une hypothèse close peut être rouverte
+    const cl = e.clos;
+    html += `<div class="etsi-fini">✓ Parcours terminé${cl ? (cl.manuel ? " (appliquée à la main" : " (close") + (cl.date ? ` le ${_etsiEsc(_etsiDate(cl.date))}` : "") + ")" : ""}.
+      ${cl ? `<button type="button" class="etsi-lien" id="etsi-rouvrir" ${occupe ? "disabled" : ""}>Rouvrir</button>` : ""}</div>`;
+  }
   zc.innerHTML = html;
   zc.querySelectorAll("[data-obsidian]").forEach(a => a.addEventListener("click", (ev) => {
     ev.preventDefault();
@@ -12756,18 +12760,18 @@ function _etsiCarteEtape(e, t, k, nom, wc, occupe) {
   }
   if (k === 4) {
     return `<section class="etsi-carte etsi-carte-encours">${tete("gratuit · écrit dans le vault (trajectoires, relations, carte)")}
-      <p class="etsi-muted">Reprend les cases de l'étape ③. Fais l'aperçu d'abord, et un commit git avant « Appliquer ».</p>
+      ${e.operations ? `<p class="etsi-muted">Reprend les cases de l'étape ③. Fais l'aperçu d'abord, et un commit git avant « Appliquer ».</p>`
+        : `<div class="etsi-alertes">Pas de fichier d'opérations (simulation antérieure à v8.19) : « Appliquer » sera refusé.
+          Fais les changements à la main (rapport de simulation), puis marque l'hypothèse comme appliquée.</div>
+      <div class="etsi-actions"><button type="button" class="etsi-btn etsi-btn-p" id="etsi-manuel" ${dis}>Marquer comme appliquée à la main</button>
+        <span class="etsi-muted">Range l'hypothèse dans « Terminées » (pas d'étape ⑤) ; « Rouvrir » reste possible.</span></div>`}
       <div class="etsi-actions">
         <button type="button" class="etsi-btn" id="etsi-appliquer-apercu" ${dis}>Aperçu de l'application</button>
         <button type="button" class="etsi-btn etsi-btn-p" id="etsi-appliquer" ${dis}>Appliquer</button>
         ${attente}
       </div></section>`;
   }
-  return `<section class="etsi-carte etsi-carte-encours">${tete(_etsiEsc(ETSI_A_VENIR[t][k - 1] || ""))}
-      <p class="etsi-muted">Les rubriques de cette étape arrivent avec le prochain patch (R4).
-        En attendant, l'ancien panneau garde toutes les actions.</p>
-      <div><button type="button" class="etsi-btn etsi-btn-p" id="etsi-ancien">Ouvrir dans l'ancien panneau</button></div>
-    </section>`;
+  return _etsiCarteMain(e, occupe);   // R4
 }
 
 function _etsiChoixPlan(hid) {   // R3 : numéros à sauter et à inclure d'après les cases
@@ -12863,6 +12867,21 @@ function _etsiCablerEtape(e, t, wc) {
   clic("etsi-appliquer", (b) => {
     if (!armer2(b, "Confirmer (écrit dans le vault) ?")) return;
     _etsiAppel(id, "④ Appliquer", "/api/et_si/appliquer/appliquer", { id });
+  });
+  // R4 : ④ sans fichier d'opérations, ⑤ liste de contrôle, clore / rouvrir
+  clic("etsi-manuel", (b) => {
+    if (!armer2(b, "Confirmer : appliquée à la main ?")) return;
+    _etsiAppel(id, "④ Marquer comme appliquée à la main", "/api/et_si/clore/manuel", { id });
+  });
+  if (document.getElementById("etsi-carte5")) _etsiChargerMain(e);
+  clic("etsi-clore", (b) => {
+    const reste = ETSI.restant5 || 0;
+    if (!armer2(b, reste ? `Clore malgré ${reste} rubrique(s) à faire ?` : "Confirmer la clôture ?")) return;
+    _etsiAppel(id, "⑤ Clore l'hypothèse", "/api/et_si/clore/clore", { id });
+  });
+  clic("etsi-rouvrir", (b) => {
+    if (!armer2(b, "Confirmer : rouvrir ?")) return;
+    _etsiAppel(id, "Rouvrir l'hypothèse", "/api/et_si/clore/rouvrir", { id });
   });
 }
 
@@ -12967,8 +12986,12 @@ function _etsiResumeFait(e, t, k) {
       + (d.intensite ? ` · intensité ${_etsiEsc(d.intensite)}` : "");
   }
   if (k === 3) return e.statut === "injecté partiellement" ? "injectée partiellement" : "injectée dans le vault";
-  if (k === 4) return `appliquée${e.applique ? ` le ${_etsiEsc(_etsiDate(e.applique))}` : ""}` + _etsiLien(e.checklist, "Check-list");
-  return "faite";
+  if (k === 4) {   // R4 : appliquée à la main (sans fichier d'opérations)
+    if (!e.applique && e.clos && e.clos.manuel) return "appliquée à la main" + _etsiLien(s.rapport, "Rapport");
+    return `appliquée${e.applique ? ` le ${_etsiEsc(_etsiDate(e.applique))}` : ""}` + _etsiLien(e.checklist, "Check-list");
+  }
+  if (k === 5 && e.clos && e.clos.manuel) return "sautée (appliquée à la main)";
+  return e.clos && e.clos.date ? `faite · close le ${_etsiEsc(_etsiDate(e.clos.date))}` : "faite";
 }
 
 // ── R2 : lancer une action longue (simuler_et_si.py via /api/run) et suivre sa sortie ──
@@ -13057,6 +13080,7 @@ async function _etsiTerminer(ok, raison) {
   if (!run.lecture) {   // R3 : une action qui écrit relit l'état ; un aperçu ne change rien
     delete ETSI.plans[run.hid];
     delete ETSI.choix[run.hid];
+    if (ETSI.main) delete ETSI.main[run.hid];   // R4 : l'étape ⑤ se relit
     await _etsiRafraichir(run.hid);
   } else if (ETSI.etatCourant && ETSI.etatCourant.id === run.hid) {
     _etsiRendreCentre(ETSI.etatCourant);
@@ -13125,3 +13149,343 @@ initPanelResizer('#tab-etsi .etsi-sortie', 'etsi-resizer-sortie', 'ourrassol_ets
     try { localStorage.removeItem(CLE); } catch (e) { /* rien */ }
   });
 })();
+
+// ════════════════════════════════════════════════════════════════════════════
+// R4 (20 décembre 2026) : étape ⑤ « À la main » en liste de contrôle dans sa carte,
+// « Clore l'hypothèse » / « Rouvrir ». Mêmes actions que l'ancien panneau
+// (/api/et_si/main/<quoi>/<action>, et_si_main.py) ; /api/et_si/clore (et_si_statut.py).
+// ════════════════════════════════════════════════════════════════════════════
+ETSI.main = {};    // hid -> état de l'étape ⑤ (et_si_main.py --json)
+ETSI.memo5 = {};   // textes, cases et catégories saisis (survivent aux actualisations)
+ETSI.ouv5 = {};    // rubriques dépliées
+
+function _el(tag, props, ...enfants) {
+  const e = document.createElement(tag);
+  Object.entries(props || {}).forEach(([k, v]) => {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  });
+  enfants.flat().forEach(c => { if (c !== null && c !== undefined && c !== false) e.append(c); });
+  return e;
+}
+
+function _etsi5Bouton(texte, fn, opts) {
+  const o = opts || {};
+  const b = _el("button", { type: "button", class: "etsi-btn" + (o.p ? " etsi-btn-p" : ""), text: texte,
+                            disabled: !!ETSI.enCours });
+  b.addEventListener("click", () => {
+    if (o.confirmer && !armer2(b, o.confirmer)) return;
+    fn();
+  });
+  return b;
+}
+
+function _etsi5Manuel(hid, rub, val) {   // rubrique marquée « faite » à la main (ce navigateur)
+  const k = `ourrassol_etsi5_${hid}_${rub}`;
+  try {
+    if (val === undefined) return localStorage.getItem(k) === "1";
+    if (val) localStorage.setItem(k, "1"); else localStorage.removeItem(k);
+  } catch (err) { /* stockage indisponible */ }
+  return false;
+}
+
+function _etsiCarteMain(e, occupe) {
+  return `<section class="etsi-carte etsi-carte-encours" id="etsi-carte5">
+    <div class="etsi-carte-tete"><b>⑤ À la main</b><span class="etsi-pill etsi-pill-encours">en cours</span>
+      <span class="etsi-muted" id="etsi5-compte">chargement des rubriques…</span></div>
+    <div class="etsi5-barre"><span id="etsi5-barre-in"></span></div>
+    <div id="etsi5-corps"></div>
+    <div class="etsi-actions">
+      <button type="button" class="etsi-btn etsi-btn-p" id="etsi-clore" ${occupe ? "disabled" : ""}>Clore l'hypothèse</button>
+      ${e.checklist ? `<a href="#" data-obsidian="${_etsiEsc(e.checklist)}">Check-list ↗</a>` : ""}
+      <span class="etsi-muted">Clore range l'hypothèse dans « Terminées » ; « Rouvrir » la ramène ici.</span>
+    </div></section>`;
+}
+
+async function _etsiChargerMain(e) {
+  const hid = e.id;
+  if (!ETSI.main[hid]) {
+    const d = await _etsiPost("/api/et_si/main/etat", { id: hid });
+    if (d.error) {
+      const c = document.getElementById("etsi5-corps");
+      if (c && ETSI.choisi === hid) c.innerHTML = `<div class="etsi-erreur">✗ ${_etsiEsc(d.error)}</div>`;
+      return;
+    }
+    ETSI.main[hid] = d;
+  }
+  if (ETSI.choisi === hid && document.getElementById("etsi5-corps")) _etsiRendreMain(e, ETSI.main[hid]);
+}
+
+function _etsiRubriques(m) {
+  const rub = [];
+  const cartes = m.carte || [];
+  if (cartes.length) {
+    let n = 0, manuel = 0;
+    cartes.forEach(c => {
+      if (c.manuel || !c.applique) manuel++;
+      (c.sous_zones || []).forEach(z => { if (z.etat === "a_decider") n++; });
+      (c.videes || []).forEach(z => {
+        if (z.etat === "a_decider") n++;
+        (z.journaux || []).forEach(j => { if (j.etat === "a_decider") n++; });
+      });
+    });
+    rub.push({ cle: "carte", titre: "🗺️ Carte", fait: n === 0 && manuel === 0,
+               resume: n ? `${n} décision(s) à prendre` : (manuel ? `${manuel} changement(s) à faire dans l'onglet Carte` : "rien à décider") });
+  }
+  const disp = m.disparues || [];
+  if (disp.length) {
+    const f = disp.filter(x => x.etat === "ecrite").length;
+    rub.push({ cle: "disparues", titre: "⏳ Fiches au passé", fait: f === disp.length, resume: `${f} sur ${disp.length} écrite(s)` });
+  }
+  const ents = m.entites || [];
+  if (ents.length) {
+    const p = ents.filter(x => x.statut === "proposée").length;
+    rub.push({ cle: "entites", titre: "🧩 Nouvelles entités", fait: p === 0,
+               resume: p ? `${p} proposée(s) sur ${ents.length}` : `${ents.length} traitée(s)` });
+  }
+  const phr = m.phrases || [];
+  const relue = (m.evenement_verifie || []).length > 0;
+  const ouvertes = phr.filter(x => !x.statut).length;
+  rub.push({ cle: "phrases", titre: "✏️ Phrases à corriger", fait: relue && ouvertes === 0,
+             resume: !relue ? "fiche d'événement pas encore relue" : (ouvertes ? `${ouvertes} à corriger` : "aucune en attente") });
+  const arts = m.articles || [];
+  if (arts.length) {
+    const r = arts.filter(a => a.relu).length;
+    rub.push({ cle: "articles", titre: "📰 Articles à relire", fait: r === arts.length, resume: `${r} sur ${arts.length} relu(s)` });
+  }
+  const ajoutees = (m.regles || []).flatMap(r => r.ajoutees || []);
+  rub.push({ cle: "regles", titre: "📜 Règle de lore", fait: ajoutees.length > 0,
+             resume: ajoutees.length ? `ajoutée(s) : ${ajoutees.join(", ")}` : "aucune règle ajoutée" });
+  rub.push({ cle: "fin", titre: "🏁 Pour finir", fait: false, resume: "relecture du lore, géographie, résumé" });
+  const sansObjet = [];
+  if (!cartes.length) sansObjet.push("🗺️ Carte");
+  if (!disp.length) sansObjet.push("⏳ Fiches au passé");
+  if (!ents.length) sansObjet.push("🧩 Nouvelles entités");
+  if (!arts.length) sansObjet.push("📰 Articles à relire");
+  return { rub, sansObjet };
+}
+
+function _etsiRendreMain(e, m) {
+  const hid = e.id;
+  const corps = document.getElementById("etsi5-corps");
+  corps.innerHTML = "";
+  if ((m.erreurs || []).length) corps.append(_el("div", { class: "etsi-alertes" }, ...m.erreurs.map(x => _el("div", { text: `⚠ ${x}` }))));
+  const { rub, sansObjet } = _etsiRubriques(m);
+  ETSI.ouv5[hid] = ETSI.ouv5[hid] || {};
+  let faites = 0;
+  rub.forEach(r => {
+    const manuel = !r.fait && _etsi5Manuel(hid, r.cle);
+    const fait = r.fait || manuel;
+    if (fait) faites++;
+    const det = _el("details", { class: "etsi5-rub", open: !!ETSI.ouv5[hid][r.cle] });
+    det.addEventListener("toggle", () => { ETSI.ouv5[hid][r.cle] = det.open; });
+    det.append(_el("summary", {},
+      _el("span", { class: "etsi-pill " + (fait ? "etsi5-fait" : "etsi5-afaire"), text: fait ? (manuel ? "fait (à la main)" : "fait") : "à faire" }),
+      _el("b", { text: r.titre }), _el("span", { class: "etsi-muted", text: r.resume })));
+    const zone = _el("div", { class: "etsi5-contenu" });
+    _etsi5Contenu(r.cle, e, m, zone);
+    if (!r.fait) {
+      const c = _el("input", { type: "checkbox" });
+      c.checked = manuel;
+      c.addEventListener("change", () => { _etsi5Manuel(hid, r.cle, c.checked); _etsiRendreMain(e, m); });
+      zone.append(_el("label", { class: "etsi5-manuel" }, c, " Marquer cette rubrique comme faite (rien d'autre à y faire)"));
+    }
+    det.append(zone);
+    corps.append(det);
+  });
+  if (sansObjet.length) corps.append(_el("div", { class: "etsi-muted", text: `Sans objet, masqué : ${sansObjet.join(", ")}.` }));
+  const compte = document.getElementById("etsi5-compte");
+  if (compte) compte.textContent = `${faites} sur ${rub.length} faite(s)`;
+  const barre = document.getElementById("etsi5-barre-in");
+  if (barre) barre.style.width = `${Math.round(100 * faites / Math.max(1, rub.length))}%`;
+  ETSI.restant5 = rub.length - faites;
+}
+
+function _etsiOuvrirCarte(sc) {
+  showTab("carte");
+  const s = document.getElementById("carte-scenario");
+  if (s && s.value !== sc && [...s.options].some(o => o.value === sc)) {
+    s.value = sc;
+    s.dispatchEvent(new Event("change"));
+  }
+}
+
+function _etsi5Contenu(cle, e, m, zone) {
+  const hid = e.id;
+  const act = (libelle, quoi, action, extra, lecture) =>
+    _etsiAppel(hid, `⑤ ${libelle}`, `/api/et_si/main/${quoi}${action ? "/" + action : ""}`,
+               Object.assign({ id: hid }, extra || {}), { lecture: !!lecture });
+  const ligne = (...b) => _el("div", { class: "etsi-actions" }, ...b);
+  const bloc = (...c) => _el("div", { class: "etsi5-bloc" }, ...c);
+  const txt = (t, cls) => _el("div", { class: cls || "etsi-muted", text: t });
+  const obs = (t, chemin) => _etsi5Bouton(t, () => _panneauOuvrirDansObsidian(chemin));
+
+  if (cle === "carte") {
+    const ETATS = { a_decider: "⚠ à décider", laissee: "✓ laissée ainsi", deplacee: "✓ déplacée",
+      portion: "✓ garde une portion (tracé)", disparue: "· n'existe plus", gardee: "✓ gardée",
+      territoire: "✓ a de nouveau un territoire", supprimee: "· supprimée", garde: "✓ gardé (en exil)",
+      retire: "✓ retiré de journaux.yaml", en_attente: "· carte pas encore appliquée" };
+    (m.carte || []).forEach(c => {
+      const b = bloc(_el("div", { class: "etsi5-titre", text: c.manuel ? `${c.pays} : ${c.action} (tracés) — ${c.sc}`
+        : (c.nouvelle ? `Nouvelle zone ${c.nom_cible} (${c.cible}) avec ${c.pays}` : `${c.pays} rattaché à ${c.nom_cible} (${c.cible})`)
+          + ` — ${c.sc}` + (c.applique ? " · appliqué" : "") }));
+      if (c.manuel || !c.applique) {
+        b.append(txt(c.manuel ? "À faire dans l'onglet Carte, d'après la liste d'application du rapport."
+                              : "Pas encore appliqué : étape ④ « Appliquer »."));
+        if (c.manuel) b.append(ligne(_etsi5Bouton("Ouvrir la Carte ↗", () => _etsiOuvrirCarte(c.sc))));
+        zone.append(b);
+        return;
+      }
+      const z5 = (z, texte, actions) => {
+        const d = _el("div", { class: "etsi5-sous" }, txt(texte, "etsi5-ligne"),
+                      txt(ETATS[z.etat] || z.etat, z.etat === "a_decider" ? "etsi5-avoir" : "etsi5-ok"));
+        if (z.etat === "a_decider") d.append(ligne(...actions));
+        return d;
+      };
+      (c.sous_zones || []).forEach(z => b.append(z5(z,
+        `Sous-zone ${z.nom} (${z.slug}) : porte aussi ${(z.autres || []).join(", ")}, a perdu ${c.pays}.`,
+        [_etsi5Bouton("La laisser ainsi", () => act("Carte : laisser", "carte", "laisser", { cle: z.cle })),
+         _etsi5Bouton(`Aperçu : sous ${c.cible}`, () => act("Carte : aperçu", "carte", "apercu", { cle: z.cle }, true)),
+         _etsi5Bouton(`La déplacer sous ${c.cible}`, () => act("Carte : déplacer", "carte", "deplacer", { cle: z.cle }),
+                      { p: true, confirmer: "Confirmer le déplacement ?" }),
+         _etsi5Bouton("Tracer une portion ↗", () => _etsiOuvrirCarte(c.sc))])));
+      (c.videes || []).forEach(z => {
+        b.append(z5(z, `Zone ${z.nom} (${z.slug}) : n'a plus aucun territoire.`,
+          [_etsi5Bouton("La garder (vestige, exil)", () => act("Carte : garder", "carte", "laisser", { cle: z.cle })),
+           _etsi5Bouton("La supprimer : onglet Carte ↗", () => _etsiOuvrirCarte(c.sc))]));
+        (z.journaux || []).forEach(j => b.append(z5(j,
+          `Journal ${j.nom} (${j.orientation}${j.etat === "retire" ? "" : `, ${j.journalistes} journaliste(s)`}) de cette zone.`,
+          [_etsi5Bouton("Le garder (en exil)", () => act("Journal : garder", "journal", "garder", { cle: j.cle })),
+           _etsi5Bouton("Aperçu du retrait", () => act("Journal : aperçu", "journal", "apercu", { cle: j.cle }, true)),
+           _etsi5Bouton("Le retirer", () => act("Journal : retirer", "journal", "retirer", { cle: j.cle }),
+                        { p: true, confirmer: "Confirmer le retrait ?" })])));
+      });
+      if (c.nouvelle) {
+        b.append(txt(`Nouvelle zone : description et relations à écrire dans geographie/${c.sc}.md. Rédactions (payant) : `
+          + `python3 generator/generate_journaux.py --scenario ${c.sc} --update ; continent : python3 generator/export_revues.py --continents`));
+        b.append(ligne(obs(`Ouvrir geographie/${c.sc}.md ↗`, `geographie/${c.sc}.md`),
+                       _etsi5Bouton("Ouvrir la Carte ↗", () => _etsiOuvrirCarte(c.sc))));
+      }
+      zone.append(b);
+    });
+  }
+
+  if (cle === "disparues") {
+    const ETATS = { a_faire: "· aperçu pas encore fait", apercu: "⚠ avant / après prêt : à relire, puis « Écrire dans la fiche »",
+                    ecrite: "✓ écrite dans la fiche" };
+    (m.disparues || []).forEach(f => {
+      const b = bloc(_el("div", { class: "etsi5-titre", text: `${f.nom} (${f.slug}) — ${f.sc}` }),
+                     txt((ETATS[f.etat] || "?") + (f.date ? ` (${_etsiDate(f.date)})` : ""), f.etat === "ecrite" ? "etsi5-ok" : "etsi5-avoir"));
+      const l = ligne();
+      if (f.rapport) l.append(obs("Ouvrir l'avant / après ↗", f.rapport));
+      if (f.rapport && f.etat !== "ecrite") l.append(_etsi5Bouton("Écrire dans la fiche",
+        () => act("Fiche au passé : écrire", "au_passe", "ecrire", { slug: f.slug }), { p: true, confirmer: "Confirmer l'écriture ?" }));
+      l.append(_etsi5Bouton(f.etat === "a_faire" ? "Mettre au passé (IA)" : "Refaire l'aperçu (IA)",
+        () => act("Fiche au passé : aperçu", "au_passe", "apercu", { slug: f.slug }),
+        { confirmer: "Confirmer (appel IA) ?" }));
+      l.append(obs("Ouvrir la fiche ↗", `instances/${f.slug}.md`));
+      b.append(l);
+      zone.append(b);
+    });
+  }
+
+  if (cle === "entites") {
+    const cases = [];
+    (m.entites || []).forEach(x => {
+      const k = `${hid}|${x.cle}`;
+      const libre = x.statut === "proposée";
+      const memo = ETSI.memo5[k] || {};
+      const c = _el("input", { type: "checkbox", disabled: !libre });
+      c.checked = libre && ("garde" in memo ? memo.garde : !!x.category_proposee);
+      const s = _el("select", { disabled: !libre }, _el("option", { value: "", text: "— catégorie —" }),
+                    ...(m.categories || []).map(v => _el("option", { value: v, text: v })));
+      s.value = memo.cat || (libre ? (x.category_proposee || "") : "");
+      c.addEventListener("change", () => { ETSI.memo5[k] = Object.assign(memo, { garde: c.checked }); });
+      s.addEventListener("change", () => {
+        if (s.value && !c.checked) c.checked = true;
+        ETSI.memo5[k] = Object.assign(memo, { cat: s.value, garde: c.checked });
+      });
+      cases.push({ cle: x.cle, c, s });
+      zone.append(bloc(_el("label", { class: "etsi5-ligne" }, c, ` ${x.nom} `, s,
+                                 libre ? "" : _el("span", { class: "etsi5-ok", text: ` ✓ ${x.statut}` })),
+                       txt(`${x.role}${x.zone_nom ? " — ancrage : " + x.zone_nom : ""} (${x.sc})` + (x.raison ? ` — ${x.raison}` : ""))));
+    });
+    const lire = () => cases.filter(x => x.c.checked && !x.c.disabled).map(x => ({ cle: x.cle, category: x.s.value }));
+    if ((m.entites || []).some(x => x.statut === "proposée")) {
+      zone.append(ligne(
+        _etsi5Bouton("Aperçu (entités cochées)", () => act("Entités : aperçu", "entites", "apercu", { choix: lire() }, true)),
+        _etsi5Bouton("Créer les hypothèses « et si ? »", () => {
+          const c = lire();
+          if (!c.length) { _etsiMessage("Coche au moins une entité."); return; }
+          act("Entités : créer les hypothèses", "entites", "ajouter", { choix: c });
+        }, { p: true, confirmer: "Confirmer la création ?" })));
+    }
+  }
+
+  if (cle === "phrases") {
+    const relue = (m.evenement_verifie || []).length > 0;
+    zone.append(ligne(_etsi5Bouton(relue ? "Relire et proposer à nouveau (IA)" : "Vérifier la fiche d'événement et proposer les réécritures (IA)",
+      () => act("Phrases : relecture IA", "phrases", "proposer", {}), { confirmer: "Confirmer (appels IA) ?" })));
+    const phr = m.phrases || [];
+    if (!phr.length) zone.append(txt(relue ? "Aucune phrase à corriger." : "Aucune phrase relevée par la passe exhaustive ; fiche d'événement pas encore relue."));
+    phr.forEach(x => {
+      const k = `${hid}|${x.cle}`;
+      const close = x.statut === "corrigée" || x.statut === "ignorée";
+      const b = bloc(_el("div", { class: "etsi5-titre", text: `${x.nom} — ${x.fichier}` + (x.statut ? ` · ${x.statut}` : "") }),
+                     txt(`Phrase : « ${x.extrait} » — contredit : ${x.contredit}`, "etsi5-ligne"));
+      if (x.statut === "introuvable") b.append(txt("Introuvable mot pour mot dans la fiche : à corriger à la main."));
+      else if (!close) {
+        const ta = _el("textarea", { rows: "3", placeholder: "Réécriture : bouton IA ci-dessus, ou écris la phrase toi-même" });
+        ta.value = (k in ETSI.memo5) ? ETSI.memo5[k] : (x.proposition || "");
+        ta.addEventListener("input", () => { ETSI.memo5[k] = ta.value; });
+        b.append(ta, ligne(
+          _etsi5Bouton("Aperçu", () => act("Phrase : aperçu", "phrase", "apercu", { cle: x.cle, texte: ta.value }, true)),
+          _etsi5Bouton("Remplacer", () => act("Phrase : remplacer", "phrase", "remplacer", { cle: x.cle, texte: ta.value }),
+                       { p: true, confirmer: "Confirmer le remplacement ?" }),
+          _etsi5Bouton("Ignorer", () => act("Phrase : ignorer", "phrase", "ignorer", { cle: x.cle }))));
+      }
+      zone.append(b);
+    });
+  }
+
+  if (cle === "articles") {
+    const arts = m.articles || [];
+    const neufs = arts.filter(a => !a.verifie).length;
+    zone.append(ligne(_etsi5Bouton(neufs ? `Relire ${neufs} article(s) avec l'IA` : "Relire à nouveau avec l'IA",
+      () => act("Articles : relecture IA", "articles", "verifier", {}), { confirmer: "Confirmer (appels IA) ?" })));
+    arts.forEach(a => {
+      const n = (a.passages || []).length;
+      const b = bloc(_el("div", { class: "etsi5-titre", text: `${a.titre}${a.date ? " — " + a.date : ""}` + (a.relu ? " · relu" : "") }),
+                     txt(`${a.chemin} (${(a.motifs || []).join(", ")}) — ` + (!a.verifie ? "pas encore relu par l'IA"
+                         : (n ? `${n} passage(s) à revoir` : "aucun passage contradictoire relevé"))));
+      (a.passages || []).forEach(p => b.append(txt(`« ${p.extrait} » — contredit : ${p.fait}` + (p.suggestion ? ` — suggestion : ${p.suggestion}` : ""), "etsi5-passage")));
+      const l = ligne(obs("Ouvrir dans Obsidian ↗", a.chemin));
+      if (!a.relu) l.append(_etsi5Bouton("Marquer comme relu", () => act("Article relu", "article", "relu", { chemin: a.chemin })));
+      b.append(l);
+      zone.append(b);
+    });
+  }
+
+  if (cle === "regles") {
+    (m.regles || []).forEach(r => {
+      const k = `${hid}|regle|${r.sc}`;
+      const ta = _el("textarea", { rows: "8", class: "etsi5-code" });
+      ta.value = (k in ETSI.memo5) ? ETSI.memo5[k] : (r.brouillon || "# Aucune entité disparue : écrire une règle si une contrainte doit être surveillée.\n");
+      ta.addEventListener("input", () => { ETSI.memo5[k] = ta.value; });
+      zone.append(bloc(txt(`Section ${r.sc}` + ((r.ajoutees || []).length ? ` — ✓ déjà ajoutée(s) : ${r.ajoutees.join(", ")}` : "")
+                           + ((r.deja || []).length && !(r.ajoutees || []).length ? ` — déjà présente(s) : ${r.deja.join(", ")}` : ""), "etsi5-titre"),
+        ta, ligne(_etsi5Bouton("Aperçu de la règle", () => act("Règle : aperçu", "regle", "apercu", { scenario: r.sc, texte: ta.value }, true)),
+                  _etsi5Bouton("Ajouter la règle", () => act("Règle : ajouter", "regle", "ajouter", { scenario: r.sc, texte: ta.value }),
+                               { p: true, confirmer: "Confirmer l'ajout ?" }))));
+    });
+  }
+
+  if (cle === "fin") {
+    (m.scenarios || []).forEach(sc => zone.append(ligne(...(m.fin || []).map(f =>
+      _etsi5Bouton(`${f.libelle} — ${sc}`, () => act(`${f.libelle} (${sc})`, "lancer", f.action, { scenario: sc }, f.action !== "resume"),
+                   f.action === "resume" ? { confirmer: "Confirmer (appel IA payant) ?" } : {})))));
+    zone.append(txt("Site, si des articles ont été corrigés : python3 generator/chapos_revues.py puis bash generator/publier_site.sh (terminal)."));
+  }
+}
