@@ -2230,3 +2230,76 @@ entité ne couvre par défaut que son scénario de référence ; « Scénarios :
 l'enrichissement (entité étendue aux 6 scénarios, bloc enregistré différent du bloc relu) et
 qu'aucun test sur copie n'avait vus. Un mécanisme rare (relocalisation) se teste en plaçant
 soi-même la donnée dans le cas voulu, sur branche jetable.
+
+## Clos le 18 décembre 2026 — défauts B9 du 13 déc corrigés (avant l'enrichissement et petits correctifs), U4w → U4ak
+
+*Séance du 18 déc (documents rédigés le 20 déc). Documents du 13 déc déjà commités (`0dd5db0`,
+poussé). Quatre patchs, trois commits de développement, tous poussés (`git log origin/main..main`
+vide le 20 déc). `validate.py` : 0 erreur avant chaque commit ; vault inchangé (616 entités,
+832 instances, 32 archétypes, 90 instances d'événements). Une branche jetable (`test-u4w`) pour le
+test d'« Ajouter », supprimée sans commit jetable (le patch, non commité, la suivait :
+`git checkout -- et_si/hypotheses.yaml` seul a suffi).*
+
+**U4w + U4x** (`patch_u4w_u4x.py` ; `hypothese_depuis_texte.py`, `app.js`) — points 1 et 2.
+- **U4w** : `imposer_scenarios_entite_u4w()` ; ordre : scénarios imposés par l'appelant
+  (`--scenarios`), puis ligne « Scénarios : » de l'idée (`scenarios_depuis_idee()`), sinon le seul
+  `scenario_ref` ; un scénario imposé hors `scenario_ref` le remplace ; chaque écart en ⚠ avec la
+  proposition de l'IA. Prompt d'entité : `scenarios` à null sauf ligne « Scénarios : ». Articles →
+  « comme entité » impose `[article.scenario]`. Vu en réel (Musée / Mouvement Commun Midwest :
+  `scenarios: [fortress_world]`).
+- **U4x** : diagnostic — « Ajouter » écrit la zone de texte telle quelle (aucun appel IA) ; dans
+  Articles et Veille, un second clic sur ✨ Proposer / Envoyer remplaçait le bloc corrigé sans
+  prévenir (cause la plus probable de l'écart du 13 déc, non prouvée ; aucune « relance U4i » dans
+  ces fichiers). Correctif : `ajouter_bloc()` relit l'hypothèse dans le fichier et la compare au
+  bloc envoyé (retour arrière si elle diffère), renvoie `bloc_enregistre` ; `afficherBlocEnregistre()`
+  l'affiche en cadre vert (Articles, Veille, ✨ Nouvelle hypothèse), zone de texte en lecture
+  seule ; second clic à confirmer (`armer2`). Vu en réel sur `test-u4w`.
+
+**U4y → U4ab** (`patch_b9_u4y_u4ab.py` ; `hypothese_depuis_texte.py`, `app.js`) — points 3 à 6.
+- **U4y** : `controle_acteurs_propres()` (U4l) appliqué aux signaux, à ✨ Proposer et à Vérifier /
+  Ajouter ; consigne ajoutée au prompt. Vu : « Pacte des Forteresses Souveraines » refusé.
+- **U4z** : `controle_slugs_u4z()` — tout mot snake_case dans nom, description, contraintes est une
+  erreur (tous types).
+- **U4aa** : événement d'article — seule la citation reste en contrainte
+  (`contraintes_article_u4aa()`), les autres retirées avec ⚠ ; prompt : contraintes vides. Vu :
+  3 contraintes (découpage de la citation) retirées.
+- **U4ab** : entité d'article — description = texte saisi (`description_entite_article_u4ab()`,
+  texte terminé par « Source : article … .md. ») ; « Située dans le scénario » retiré du texte
+  envoyé ; U4s et U4z contrôlés dès ✨ Proposer. Vu : description reprise, ⚠ « entité proche :
+  mouvement_commun_midwest » (juste).
+
+**Petits correctifs, lot 1** (`patch_b9_petits_1.py` ; `hypothese_depuis_texte.py`,
+`et_si_dossiers.py`, `et_si_injecter.py`, `app.js`) — points 7, 8, 9, 12, 15.
+- **U4ac** : `et_si_injecter._injecter_entite()` note `instance_stats` dans la décision
+  (`noter_injection_entite()`) ; `_statut_entite()` → « injecté partiellement » si des instances sont
+  en erreur ; « Annuler la décision » prévient aussi dans ce cas. Les entités injectées avant
+  restent « injecté ».
+- **U4ad** : `slugifier()` passe par `slugs.slugify` (« Nœud » → `noeud`), repli local avec œ, æ, ß.
+- **U4ae** : `nom_en_tete_u4ae()` (texte avant la première virgule, point, deux-points, parenthèse,
+  « qui », « dont » ; 2 à 10 mots hors articles) contrôlé par `controle_doublon_entite()` avant
+  l'appel IA : refus immédiat si l'entité existe (exacte ou à l'article près).
+- **U4af** : « … » ajouté quand un fait retiré est coupé à 100 caractères.
+- **U4ag** : `_parcoursActualiser` vide Sauter / Inclure (étapes ③ et ④) quand l'hypothèse change.
+  Vu en réel.
+
+**Petits correctifs, lot 2** (`patch_b9_petits_2.py` ; `simuler_et_si.py`, `appliquer_et_si.py`,
+`app.js`) — points 13, 14, 16, 17.
+- **U4ah** : `_rendre_injection_commune()` — portée « <à choisir> » aussi pour un événement d'un
+  seul scénario (hors wild card) ; l'adoption demande alors la portée.
+- **U4ai** : cause de la régression — avant la première simulation, le dossier ne connaît pas le
+  type (`type_dossier()` → « evenement ») ; le panneau lit d'abord `e.hypothese.type`. Les noms des
+  cases (`--consequences-ia`, `--passe-exhaustive`, `--refaire`) étaient bons.
+- **U4aj** : `verifier_consequences()` — une « partition » à une seule partie devient
+  `nouvelle_zone` (ou `absorber`), correction listée (portion ignorée).
+- **U4ak** : `evenement_a_verifier_u4ak()` — événement dans une sous-zone « à répartir » ou sous une
+  zone qui porte le pays quitté (et pas dans une sous-zone qui suit) : ⚠ à l'aperçu ④ et case à la
+  check-list ⑤ ; jamais déplacé automatiquement.
+
+**Non faits** : points 10 (« nom propre absent »), 11 (« . ». »), 18 (titre dans
+`[contexte article]`) — scripts non identifiés. **Non vus en réel** : U4ai (aucun signal non
+simulé disponible), U4ac, U4ah, U4aj, U4ak (passés en A2).
+
+*Enseignement* : une « régression » d'affichage peut venir d'une donnée absente au bon moment
+(type inconnu avant simulation) plutôt que d'un nom changé ; chercher où la valeur est lue avant
+de soupçonner la configuration. Et un test qui n'écrit rien (✨ Proposer sans « Ajouter ») se fait
+sans branche jetable.

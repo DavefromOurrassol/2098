@@ -1,13 +1,13 @@
 # Backlog actif — Ourrassol 2098
 
-*Ce qui reste ouvert, et seulement cela. Mis à jour le 13 décembre 2026 (**A1 terminé** : blocs 1
-et 2 et petits contrôles éprouvés en réel sur deux branches jetables ; correctifs **U4u** (instance
-imbriquée) et **U4v** (entité limitée à un scénario) ; défauts trouvés par ces tests rangés en B9 ;
-décision **U4w** ; demande de **refonte du panneau « Et si ? »**). Réorganisé le 31 octobre 2026 en
-trois parties : **A. Bugs et vérifications**, **B. Développement (nouvelles fonctionnalités)**,
-**C. Enrichissement de la base**. Règle actée le 31 oct : pas d'enrichissement en volume tant que
-A1 n'était pas fait — **levée le 13 déc (A1 clos)** ; conseil : faire d'abord les correctifs
-« avant enrichissement » de B9 (U4w et l'écart relu / enregistré). A2 est une liste de
+*Ce qui reste ouvert, et seulement cela. Mis à jour le 18 décembre 2026 (défauts B9 trouvés le
+13 déc corrigés : **U4w, U4x** (scénarios d'une nouvelle entité, bloc enregistré relu et affiché),
+**U4y → U4ab** (acteurs et slugs dans un signal, contraintes d'article, description d'entité),
+**U4ac → U4ak** (9 petits correctifs) ; restent les points 10, 11 et 18 de B9). Réorganisé le
+31 octobre 2026 en trois parties : **A. Bugs et vérifications**, **B. Développement (nouvelles
+fonctionnalités)**, **C. Enrichissement de la base**. Règle actée le 31 oct : pas d'enrichissement
+en volume tant que A1 n'était pas fait — **levée le 13 déc (A1 clos)** ; les correctifs « avant
+enrichissement » de B9 sont **faits le 18 déc** : la partie C peut commencer. A2 est une liste de
 surveillance qui reste ouverte en permanence (les vérifications qui ne se provoquent pas y sont
 rangées, à cocher quand le cas se présente).*
 
@@ -15,7 +15,7 @@ rangées, à cocher quand le cas se présente).*
 des points dans plusieurs parties, chacun est marqué de son numéro. Les points
 clos sont dans `BACKLOG_ARCHIVE.md` (à uploader seulement pour vérifier si un
 point a déjà été traité). Mode d'emploi : `USER_MANUAL_COMPLET.md` ; dernier état
-de session : `HANDOFF_13_DECEMBRE.md`.*
+de session : `HANDOFF_18_DECEMBRE.md`.*
 
 Légende : 🔴 à faire · 🟡 en cours · 👁 en surveillance (pas de correctif
 préventif, agir si le cas revient) · ⚪ idée sans calendrier.
@@ -164,10 +164,27 @@ le nom de fichier s'affiche, voir B9).
   (Bureau des Territoires, Amazônia Viva). Sauter suffit (liste ④).
 - **Lecture IA, carte** (13 déc, Mali) : le 1er tirage a proposé une « partition » en une seule
   partie au lieu d'une `nouvelle_zone` (écartée au contrôle) ; un « Nouveau tirage » a donné la
-  bonne forme. Voir le correctif proposé en B9.
+  bonne forme. Corrigé le 18 déc (U4aj : une partition à une partie devient `nouvelle_zone` ou
+  `absorber`, correction listée) ; à vérifier au prochain cas.
 - **Contre-lecture de la Passe** (13 déc, Niger) : 8 obligatoires vérifiés, 1 confirmé ; les 5
   « citation inexacte, remplacée par la phrase de la fiche » ont toutes été rétrogradées en
   possible, donc absentes de l'étape ⑤.
+- **Correctifs du 18 déc à voir en réel** (testés sur copie, pas encore vus dans le GUI) :
+  - **U4ai** : options payantes grisées pour un **signal pas encore simulé** (le 18 déc, seule une
+    entité était disponible, déjà grisée avant) ;
+  - **U4ac** : statut « injecté partiellement » d'une entité dont des instances échouent (les
+    entités injectées avant le 18 déc restent « injecté ») ;
+  - **U4ah** : portée à choisir à l'adoption pour un événement d'un seul scénario (simulations
+    lancées après le 18 déc ; « celle de la simulation » fait alors refuser l'adoption tant qu'on
+    n'a pas choisi) ;
+  - **U4aj** : partition à une partie convertie (voir le point Mali ci-dessus) ;
+  - **U4ak** : ⚠ « événement rangé dans … non relocalisé » à l'étape ④ et case à l'étape ⑤ ;
+  - **U4ae** : refus avant l'appel IA quand l'idée d'entité commence par un nom existant (vu sur
+    copie : faux positif possible si une idée commence par un lieu de deux mots déjà entité).
+- **Origine de l'écart « enregistré ≠ relu »** (13 déc) non prouvée : dans le code, « Ajouter »
+  écrit la zone de texte telle quelle ; cause la plus probable, un second clic sur ✨ Proposer qui
+  remplaçait le bloc corrigé sans prévenir. Depuis U4x : second clic à confirmer, relecture comparée
+  après écriture, bloc enregistré affiché. Si un écart réapparaît, comparer le cadre vert au fichier.
 
 ## ⚪ A3. Écarts connus, laissés en l'état (décision du 31 oct)
 
@@ -283,7 +300,7 @@ Le simulateur est terminé (manuel §3quinquies) ; ses tests réels (A1) sont cl
   ans ? »), par l'IA ou des lecteurs aux profils variés. Inspiration : la série
   *Ces guerres qui nous attendent* (travaux de la Red Team Défense).
 
-## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 13 déc)
+## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 18 déc)
 
 *Principe : tout élément (événement, signal, entité) naît comme **hypothèse** dans
 `et_si/hypotheses.yaml`, puis ①simuler → ②décider → ③injecter → ④appliquer →
@@ -370,77 +387,47 @@ entités éprouvées le 14 nov (3 entités injectées, 2 par le lot).
 - **U4v** (`et_si_dossiers.py`) : `scenarios` écrit en chaîne (« fortress_world ») lu comme une
   liste ; une entité limitée à un scénario n'a plus d'instances dans les 6. Vu en réel.
 
+**18 déc — défauts du 13 déc corrigés** (détail dans l'archive) :
+- **U4w** : une nouvelle entité ne couvre que son scénario de référence, sauf scénarios imposés
+  (Articles : celui de l'article) ou ligne « Scénarios : » de l'idée ; **U4x** : « Ajouter » relit
+  l'hypothèse dans le fichier, la compare au bloc envoyé (retour arrière sinon) et l'affiche (cadre
+  vert) ; second clic sur ✨ Proposer / Envoyer à confirmer (Articles, Veille) ;
+- **U4y** : acteur propre à un monde refusé dans un signal ; **U4z** : identifiant snake_case refusé
+  dans nom, description, contraintes ; **U4aa** : événement d'article, seule la citation reste en
+  contrainte ; **U4ab** : description d'une entité d'article = texte saisi, scénario non écrit ;
+- **U4ac → U4ak** : statut partiel d'entité, id par `slugs.slugify`, doublon d'entité avant l'appel
+  IA, « … » des faits retirés, portée à choisir (un scénario), signal grisé avant simulation,
+  Sauter / Inclure vidés au changement d'hypothèse, partition à une partie convertie, événement
+  non relocalisé signalé.
+
 **Ordre décidé (David, 7 nov)** : 1. éprouver les chemins (**fait**, A1 clos le 13 déc) ;
 2. **entités** dans « et si ? » (**fait**) ; 3. **modes automatiques + wild cards** (**fait**) ;
 4. **étape 5 : fermer** les accès directs (**fait**, Outils directs retirés le 22 nov). Reste :
-les défauts trouvés par les tests du 13 déc et les chantiers ci-dessous.
+3 petits défauts du 13 déc et les chantiers ci-dessous.
 
-### 🔴 Défauts trouvés par les tests du 13 décembre
+### 🔴 Défauts restants des tests du 13 décembre
 
-**À faire avant l'enrichissement (partie C)** — ils faussent ce qui sera écrit :
-1. **U4w — scénarios d'une nouvelle entité** (décision de David, 13 déc) : ✨ Proposer sort
-   `scenarios: tous` pour une entité, même avec une ligne « Scénarios : … » dans l'idée ou un
-   `scenario_ref` unique (Musée de Genève-Bunker depuis Articles, Assemblée du Mandé). À faire :
-   la ligne « Scénarios : » de l'idée est imposée (comme U4d5 pour les événements) ; **sans
-   indication, une entité ne couvre que son scénario de référence** (celui de l'article, ou
-   `scenario_ref`) ; l'étendre à la main si besoin. Fichiers : `hypothese_depuis_texte.py`, route
-   Articles → « comme entité » (`app.js` / `app.py`).
-2. **Ce qui est enregistré ≠ ce qui a été relu** (signal `patrimonicide_institutionnel_2097`) :
-   après correction du texte puis Vérifier / Ajouter, `hypotheses.yaml` contenait un autre nom
-   (raccourci), d'autres forces (10/10/8/10 → 10/8/6/7), d'autres durées, une autre persistance
-   et une polarité inversée (policy_reform +1 → −1), sans message clair : un nouvel appel IA a eu
-   lieu (relance U4i des signaux ?). L'utilisateur doit toujours voir et valider le bloc
-   réellement enregistré. Fichiers : `app.js` (Vérifier, Ajouter), route de vérification,
-   `hypothese_depuis_texte.py`.
-3. **Acteurs propres à un monde dans un signal** : un signal couvre toujours les 6 scénarios,
-   mais ✨ Proposer depuis un article de fortress_world a écrit « Forteresses souveraines », le
-   Pacte des Forteresses Souveraines (slug compris) dans la description et une contrainte.
-   Étendre `controle_acteurs_propres()` (U4l) aux signaux (erreur, comme pour une wild card).
-4. **Slug recopié dans les textes** par ✨ Proposer (`pacte_forteresses_souveraines`, deux fois
-   sur le même article) : refuser un slug (`[a-z]+_[a-z_]+` connu du vault) dans nom,
-   description, contraintes.
-5. **Contrainte inventée** sur un événement d'article (« L'événement se déroule dans le cadre du
-   pacte… » : lien absent de l'article). Pour un événement d'article, n'admettre en contraintes
-   que la citation et des faits présents dans le passage.
-6. **Description d'entité creuse** depuis Articles (« Située dans le scénario fortress_world.
-   Source liée à… ») : nomme le scénario (U4s non appliqué aux entités) et ignore l'article ;
-   reprendre « ce que l'article en dit », appliquer U4s aux entités.
-
-**Petits correctifs** (un patch groupé) :
-7. **Statut « injecté » pour une entité injectée partiellement** (instances en erreur) : afficher
-   « injecté partiellement » (`et_si_dossiers._statut_entite()`, `et_si_injecter.py`).
-8. **Id d'hypothèse** : « Nœud » → `n_ud` (ligature œ) ; calculer l'id avec `slugs.slugify`
-   (le slug de l'entité, lui, est correct : `noeud`).
-9. **Doublon d'entité refusé après l'appel IA** (« Exécutif Militaro-Civil du Régime » : 💬 de
-   l'IA affiché avec le refus) : contrôler le slug **avant** ✨ Proposer (comme U3ah).
+*Points 1 à 9 et 12 à 17 corrigés le 18 déc (U4w → U4ak, voir plus haut). Restent trois points,
+dans des scripts pas encore identifiés (chercher d'abord avec `grep -rln` le message ou la clé) :*
 10. **Faux positif « nom propre absent »** : « Genève-Bunker le Projet Mnémosyne » (deux noms
-    réels fusionnés à cause de « le ») ; couper les suites de majuscules sur les articles.
-11. **`note_coherence`** : « … Mnémosyne. ». » (point doublé autour du guillemet).
-12. **« Retiré de l'entrée à l'injection »** coupé à 100 caractères sans « … »
-    (`et_si_injecter._retirer_sautees()`).
-13. **`portee: globale`** par défaut pour un événement d'article local (proposer `regionale` ou
-    `locale` selon le lieu).
-14. **Options payantes non grisées pour un signal** à l'étape ① (régression de U3af), même après
-    ↻ Actualiser.
-15. **Sauter / Inclure non vidés** quand on change d'hypothèse (`2, 9` du Niger repris pour le
-    Mali, où le 9 désignait une autre fiche).
-16. **Carte, « partition » à une seule partie** vers une zone nouvelle : la convertir en
-    `nouvelle_zone` au lieu de l'écarter.
-17. **Relocalisation** : seul l'événement localisé dans la zone **quittée** est relocalisé ; un
-    événement dans une sous-zone du pays déplacé (« à répartir à la main ») ne l'est pas (vu :
-    Ségou dans `sahel_occidental_dissident`). Au moins le signaler à l'étape ⑤.
+    réels fusionnés à cause de « le ») ; couper les suites de majuscules sur les articles
+    (chercher `nom propre absent`).
+11. **`note_coherence`** : « … Mnémosyne. ». » (point doublé autour du guillemet) (chercher
+    `note_coherence`).
 18. **Titre de l'article dans `[contexte article]`** : aucun article n'a de clé `titre` ni, le
     plus souvent, de `# …` ; c'est le nom de fichier qui s'affiche. Lire le titre là où il est
-    (premier paragraphe en gras, bloc de métadonnées) ou laisser le nom de fichier.
+    (premier paragraphe en gras, bloc de métadonnées) ou laisser le nom de fichier (chercher
+    `contexte article` ; absent de `simuler_et_si.py`, `appliquer_et_si.py`,
+    `hypothese_depuis_texte.py`, `et_si_*.py`, `app.py`, `app.js`).
 
 ### 🔴 Refonte du panneau « Et si ? » (demande de David, 13 déc) — chantier lourd
 
 Rendre le panneau **synthétique** : un seul endroit où agir, n'afficher que les étapes et
 boutons utiles au type (événement, signal, entité). Constats du 13 déc : bouton « Lancer » actif
-pour une entité alors que l'étape ② est déjà accessible ; options payantes actives pour un signal ;
-rapport ① caché dans le panneau de droite ; va-et-vient onglet Articles ↔ « Et si ? » ; champs
-Sauter / Inclure hérités de l'hypothèse précédente ; message « simulation sans passe exhaustive »
-répété. Commencer par une maquette (une étape = une carte, état et prochaine action en tête) à
+pour une entité alors que l'étape ② est déjà accessible ; rapport ① caché dans le panneau de
+droite ; va-et-vient onglet Articles ↔ « Et si ? » ; message « simulation sans passe exhaustive »
+répété (options payantes d'un signal et Sauter / Inclure hérités : corrigés le 18 déc, U4ai,
+U4ag). Commencer par une maquette (une étape = une carte, état et prochaine action en tête) à
 valider avant tout code.
 
 À faire — **chantiers lourds, un par séance** :
@@ -524,8 +511,8 @@ lot en Large 4 contre ≈ 30 s en Large 3. À rejuger s'il sort de l'aperçu, si
 
 # PARTIE C — ENRICHISSEMENT DE LA BASE
 
-*À lancer en volume : A1 est clos (13 déc). Faire d'abord les points « avant l'enrichissement »
-de B9 (U4w, écart relu / enregistré, acteurs et slugs dans les textes).*
+*À lancer en volume : A1 est clos (13 déc) et les points « avant l'enrichissement » de B9 sont
+faits (18 déc). Prochaine étape conseillée : C1.*
 
 ## 🔴 C1. Volume d'articles par revue (S23)
 
@@ -673,5 +660,8 @@ Chaîne en production (manuel §3quater).
 - **Terminal sans clés d'API** (« MISTRAL_API_KEY non définie ») : `source ~/.zshrc`.
 - **Trouver un article de test** : `python3 generator/cherche_article_test.py` (lecture seule :
   années seules, incises, Kharg-9 écarté, par scénario).
-- **Simulateur, entre deux hypothèses** : vider Sauter / Inclure à la main (ils ne se vident pas
-  seuls, B9 n° 15).
+- **Simulateur, entre deux hypothèses** : Sauter / Inclure se vident seuls depuis U4ag (18 déc).
+- **Après « Ajouter »** : relire le cadre vert « Bloc enregistré dans hypotheses.yaml » (U4x) ;
+  un second clic sur ✨ Proposer demande confirmation (il remplacerait le bloc corrigé).
+- **Tester ✨ Proposer sans rien écrire** : pas besoin de branche jetable tant qu'on ne clique pas
+  sur « Ajouter ».

@@ -2,12 +2,14 @@
 
 *Mode d'emploi de l'état actuel : ce que fait chaque outil, quand l'utiliser,
 comment le lancer (GUI ou terminal), ses pièges. Mis au propre le 24 octobre 2026,
-mis à jour le 13 décembre 2026 (unification « et si ? » : porte unique pour
+mis à jour le 18 décembre 2026 (unification « et si ? » : porte unique pour
 événements, signaux et entités ; fiche d'article sans invention, suggestions, lot d'entités,
 accès directs fermés, U3aa → U3bf ; **wild cards** et force par scénario, U4a → U4g ;
 **modifier une hypothèse**, U4h ; **Mistral Large 3 fixé** pour les tiers « large » ;
 **contrôles de ✨ Proposer** et **Outils directs retirés**, U4i → U4t ; tests réels de A1
-terminés, **instance imbriquée récupérée** U4u, **entité limitée à un scénario** U4v).
+terminés, **instance imbriquée récupérée** U4u, **entité limitée à un scénario** U4v ;
+18 déc : **scénarios d'une nouvelle entité** U4w, **bloc enregistré relu et affiché** U4x,
+contrôles des signaux et des textes U4y → U4ab, petits correctifs U4ac → U4ak).
 Le récit des sessions (bugs trouvés, itérations, tests, versions successives) est
 dans `USER_MANUAL_HISTORIQUE.md` ; les chantiers ouverts dans `BACKLOG_ACTIF.md`.
 Les numéros de section (§2octies, §3quinquies…) sont stables : backlog et
@@ -1257,10 +1259,14 @@ files d'injection.
   `hypothese_depuis_texte.py --proposer --date 2098.03 --scenarios … --mode … --effet-plein
   --citation="…"` (l'idée est lue sur l'entrée standard).
 - **Pour un signal** : les options payantes de l'étape ① (Lecture IA, Passe exhaustive,
-  Nouveau tirage) sont inutiles ; le titre du rapport devient « Faits imposés au récit du signal » (U3ae), et les étapes ④ et ⑤
+  Nouveau tirage) sont inutiles et grisées, dès avant la première simulation (U4ai, 18 déc : le
+  type est lu dans la fiche de l'hypothèse) ; le titre du rapport devient « Faits imposés au récit du signal » (U3ae), et les étapes ④ et ⑤
   sont masquées (parcours en 3 étapes, U3af).
 - Chiffres des `contraintes` d'un signal : repris tels quels depuis U4i (consigne + contrôle à
   l'injection, §3) ; relire quand même le signal injecté.
+- **Acteurs propres à un monde dans un signal** (U4y, 18 déc) : un signal vaut dans les 6
+  scénarios ; un nom d'instance qui n'existe pas partout est une **erreur** (✨ Proposer,
+  Vérifier, Ajouter), comme pour une wild card. Le désigner par sa fonction.
 - **Accès directs fermés** (U3ai, U3bf) : l'ancien formulaire Promouvoir et l'écran Édition
   « Injecter un événement depuis un article » n'existent plus ; les routes
   `/api/edition/articles` et `/api/edition/injecter_evenement` sont supprimées. **Outils directs
@@ -1288,13 +1294,16 @@ files d'injection.
   chiffrée (option A) : pour tester l'effet, « Simuler l'injection » puis « Tracer ».
 - **Étape ②, décider** : « Adopter » (deux clics, cf. ci-dessous) ou « Rejeter » ; la décision
   est dans `generator/state/et_si_dossiers.json`, il n'y a pas de file. Statuts : vérifié ·
-  rejeté · adopté, en attente d'injection · injecté.
+  rejeté · adopté, en attente d'injection · injecté · injecté partiellement (U4ac, 18 déc : des
+  instances en erreur ; les entités injectées avant cette date restent « injecté »).
 - **Étape ③, injecter** : `et_si_injecter.py` → `create_entities_and_instances.py --idea`
   (≈ 6-8 min : l'entité et ses instances), puis l'extraction de localisation est relancée une
   fois si elle a échoué (U3ba, sinon ⚠). **Scénarios** : ceux de `scenarios` (liste, ou chaîne
-  « fortress_world » / « a, b » depuis U4v), sinon les 6. ⚠ En attendant U4w (backlog B9), ✨
-  Proposer écrit souvent `scenarios: tous` pour une entité : le corriger avant Vérifier. Une
-  instance en échec donne « injectée PARTIELLEMENT » (le statut affiche encore « injecté ») :
+  « fortress_world » / « a, b » depuis U4v), sinon les 6. **Depuis U4w (18 déc)**, ✨ Proposer
+  fixe lui-même les scénarios d'une entité : scénarios imposés par l'appelant (Articles : celui
+  de l'article), sinon ligne « Scénarios : … » de l'idée, sinon **le seul `scenario_ref`** (⚠
+  « l'entité ne couvre que son scénario de référence ») ; l'étendre à la main si besoin. Une
+  instance en échec donne « injectée PARTIELLEMENT » et le statut « injecté partiellement » :
   relancer `generate_instances.py --entity <slug> --scenario <sc> --injection-custom`. L'annulation d'une entité **déjà injectée** ne
   l'enlève pas du vault : `python3 generator/undo_custom.py`.
 - **Supprimer** des hypothèses d'entité **non injectées** (U3ax) : 
@@ -1314,7 +1323,9 @@ files d'injection.
   IA, avec les contrôles de doublon) et note l'entrée dans
   `generator/state/et_si_application/<id>.main.json`. **Depuis un article** : choix
   « comme entité » dans « Envoyer vers « et si ? » » : on écrit le nom et ce que l'article en
-  dit, l'IA complète le bloc.
+  dit, l'IA complète le bloc ; la **description reprend le texte saisi** (U4ab, 18 déc) et le
+  scénario de l'article est imposé (U4w). Si le texte commence par le nom exact d'une entité
+  existante, il est refusé **avant** l'appel IA (U4ae).
 - **Description de l'hypothèse** (U3at → U3av, route `/api/et_si/fiche`) : sous la liste
   « Hypothèse » du mode Simuler, un encadré lit directement `hypotheses.yaml` (nom, type, date,
   catégorie, scénarios, rôle, état, description).
@@ -1323,7 +1334,8 @@ files d'injection.
 Le navigateur de David bloque les fenêtres `confirm()` : le bouton ne faisait rien, sans
 message. Les actions sensibles du parcours (Injecter, Annuler la décision, Adopter, Appliquer,
 les 9 actions de l'étape ⑤, « Remettre à trier » de la veille, « Utiliser cette idée »,
-« Proposer » avec un texte déjà saisi) demandent maintenant un **second clic** (8 s, fonction
+« Proposer » avec un texte déjà saisi, et depuis U4x ✨ Proposer / Envoyer de l'onglet Articles et
+de la Veille quand un bloc modifiable est affiché) demandent maintenant un **second clic** (8 s, fonction
 `armer2()` de `app.js`). Les `confirm()` restants (Carte, Lore, Chantiers…) sont inchangés : un
 bouton muet = probablement un `confirm()`.
 
@@ -1438,7 +1450,9 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
 3. **Proposer** (un appel IA, rien d'écrit) : le bloc YAML a la citation exacte de
    l'article en **première contrainte** (donc fait imposé : transmise à l'IA d'injection et
    contrôlée sur le récit), avertissement « citation de l'article ajoutée aux faits
-   imposés ». 4 contraintes au maximum (celles de l'IA sont retirées au besoin). **Forces
+   imposés ». **Seule la citation reste en contrainte** (U4aa, 18 déc) : les contraintes
+   proposées par l'IA sont retirées avec un ⚠ qui les cite (à remettre à la main si l'article
+   les dit vraiment). **Forces
    plafonnées** (U4n, 22 nov.) : un événement d'article (hors wild card et signal) a 3 impacts
    au plus, de force 12 au plus (⚠ si ramené) ; consigne « fait local ou régional ».
 4. **Vérifier**, **Ajouter à hypotheses.yaml**, puis le parcours ①→③ (simuler, décider,
@@ -1488,6 +1502,14 @@ complet (2 à 8 impacts, contraintes fidèles à l'idée, jamais de géographie)
 et justification ; **Vérifier** (sans IA) ; **Ajouter à hypotheses.yaml** (seul
 chemin d'écriture, `.bak_ajout`, commentaires conservés). Refus : id pris, même nom ou
 même description qu'une hypothèse existante.
+
+**Bloc enregistré relu** (U4x, 18 déc) : après l'écriture, l'hypothèse est relue dans
+`hypotheses.yaml` et comparée au bloc envoyé (retour arrière si elle diffère) ; un cadre vert
+« Bloc enregistré dans hypotheses.yaml (relu dans le fichier) » montre le bloc tel qu'écrit
+(Nouvelle hypothèse, Articles, Veille), et la zone de texte passe en lecture seule. Le relire.
+« Ajouter » écrit toujours la zone de texte telle quelle, sans appel IA : un bloc différent ne
+peut venir que d'une nouvelle proposition (second clic sur ✨ Proposer, à confirmer depuis U4x).
+Tester ✨ Proposer sans « Ajouter » n'écrit rien (pas besoin de branche jetable).
 ```bash
 echo "idée…" | python3 generator/hypothese_depuis_texte.py --proposer     # n'écrit rien
 python3 generator/hypothese_depuis_texte.py --verifier < bloc.yaml
@@ -1506,7 +1528,13 @@ Option `--wild-card` (case « ⚡ wild card » du panneau) : voir « Wild cards 
 - **forces par scénario** (U4o, U4t) : voir « Wild cards » ; un dictionnaire proposé pour un
   signal est ramené à sa plus forte valeur ;
 - **suffixe d'id** (U4p) : un id qui finit par une année différente de la date est réaligné
-  (`…_2098` daté 2097 → `…_2097`, `_2` si pris), avec ⚠.
+  (`…_2098` daté 2097 → `…_2097`, `_2` si pris), avec ⚠ ; l'id est calculé par `slugs.slugify`
+  (U4ad, 18 déc : « Nœud » → `noeud`) ;
+- **identifiant technique** (U4z, 18 déc) : un mot snake_case (`pacte_forteresses_souveraines`)
+  dans le nom, la description ou une contrainte est une **erreur**, pour tous les types ; écrire
+  le nom en clair ;
+- **acteurs propres à un monde** : wild card (U4l) et signal (U4y) ;
+- **entité** : scénarios fixés (U4w), U4s et U4z contrôlés dès ✨ Proposer (U4ab).
 
 **✏️ Modifier une hypothèse existante** (U4h, 21 nov.) : ligne au-dessus du bloc, liste des
 hypothèses + **« Charger »** : le bloc arrive tel qu'écrit dans le fichier (commentaires
@@ -1524,7 +1552,8 @@ sinon.
 echo "<id>" | python3 generator/hypothese_depuis_texte.py --extraire --json     # bloc + statut
 python3 generator/hypothese_depuis_texte.py --remplacer --json < bloc.yaml
 ```
-⚠ Relire le bloc proposé : l'IA met souvent `scenarios: tous`, applique le même
+⚠ Relire le bloc proposé (pour une entité, `scenarios` est fixé depuis U4w) : pour un
+événement, l'IA met souvent `scenarios: tous`, applique le même
 partage de polarités (3 mondes « durs » contre 3 « doux »), choisit `rupture` pour un
 événement régional, et laisse le changement de carte dans la description au lieu du
 bloc `geographie` (sans ce bloc, rien ne bouge sur la carte).
@@ -1598,7 +1627,8 @@ proposition écartée étant listée : slug inconnu, valeur invalide, aucun chan
 recul de phase, relation déjà présente ou absente, carte d'un scénario déjà fixée par
 l'hypothèse, partition sans changement de mains, `carte: non` (aucune carte ni zone
 `disparu`). Corrections automatiques listées (action de relation, suffixe de slug,
-entité qui nomme un pays rattachée à sa zone d'arrivée). Cache revérifié à chaque
+entité qui nomme un pays rattachée à sa zone d'arrivée, « partition » en une seule partie
+convertie en `nouvelle_zone` ou `absorber`, portion ignorée : U4aj, 18 déc). Cache revérifié à chaque
 lecture ; `--refaire` = nouveau tirage (la lecture varie d'un tirage à l'autre).
 
 **C — Carte** (aperçu) : pour chaque changement, `ZoneRepository.impact_bascule_pays()`
@@ -1678,7 +1708,10 @@ attente d'injection · injecté · injecté partiellement · à revoir · adopt�
 la file.
 - **Adopter** écrit dans `evenements_custom/queue.yaml` l'entrée de la **dernière
   simulation complète** (`portee` si laissée à choisir, `intensite` toujours ;
-  `.bak_et_si`). Refus : jamais simulée, modifiée depuis, simulation partielle, sans
+  `.bak_et_si`). La portée est laissée à choisir pour un événement avec carte et, depuis U4ah
+  (18 déc, simulations postérieures), pour un événement d'**un seul scénario** (souvent un
+  article) hors wild card : choisir la portée dans la liste (« celle de la simulation » fait
+  refuser l'adoption) ; les autres événements gardent « globale ». Refus : jamais simulée, modifiée depuis, simulation partielle, sans
   entrée, déjà adoptée ou injectée.
 - **Annuler la décision** : retour à « simulé », retire l'entrée pas encore injectée ;
   ne touche jamais au vault (pour un événement injecté : `undo_custom.py`).
@@ -1693,8 +1726,8 @@ python3 generator/et_si_injecter.py --id <id> --sauter 3,4,9 [--inclure 7]
   la file ; refuse une hypothèse qui n'est pas « adopté, en attente d'injection ».
 - **`--plan` avec Sauter / Inclure** (1er nov 2026) : chaque ligne marquée ✓ (appliquée)
   ou – (écartée, ⚠ écartés par défaut compris), « ⚠ numéro(s) absent(s) de cette
-  liste », et « Retiré de l'entrée à l'injection » (faits imposés, acteurs) si
-  l'entrée est dans la file. Le contrôle gratuit à faire avant « Injecter ».
+  liste », et « Retiré de l'entrée à l'injection » (faits imposés, acteurs ; coupés à 100
+  caractères avec « … », U4af) si l'entrée est dans la file. Le contrôle gratuit à faire avant « Injecter ».
 - **Sauter / Inclure** : mêmes numéros qu'à l'étape ④. Les faits imposés et les
   acteurs des opérations écartées (trajectoires, disparitions, zones sautées, et les ⚠
   sauf `--inclure`) sont retirés de l'entrée passée à l'injection. À l'injection
@@ -1741,8 +1774,10 @@ rupture, une fiche injectée sans `mode: rupture`.
   répartir), elle est remplacée par la cible après la carte réussie (ligne
   « → événement … relocalisé : A → B » dans l'aperçu ; `.bak_appliquer`). Carte en
   échec : rien n'est relocalisé. Vu en réel le 13 déc (Mali → `republique_federale_du_mande`).
-  Une fiche localisée dans une sous-zone « à répartir à la main » n'est **pas** relocalisée :
-  la corriger à l'étape ⑤.
+  Une fiche localisée dans une sous-zone « à répartir à la main » (ou sous la zone que le pays
+  quitte) n'est **pas** relocalisée : depuis U4ak (18 déc), l'aperçu l'annonce (« ⚠ événement …
+  rangé dans …, non relocalisé ») et la check-list ⑤ ajoute une case pour vérifier
+  `localisation.zone` à la main.
 - **Bloc « Réciprocité »** de l'aperçu (31 oct 2026), quand des relations ou
   disparitions sont retenues : estimation de ce que changera
   `fix_alliances_oppositions.py` sur TOUT le scénario (même règle que
@@ -1885,8 +1920,11 @@ Les `.bak` du test (ignorés par git) peuvent rester. Pour **voir** seulement un
 simuler sans IA et ne pas adopter.
 - **Relire un fichier de la branche après sa suppression** : `git log -g --oneline` (repérer le
   commit « … (jetable) »), puis `git show <commit>:<chemin>` (lecture seule).
-- **Plusieurs hypothèses sur la même branche** : vider Sauter / Inclure entre deux hypothèses
-  (les champs gardent les numéros de la précédente).
+- **Plusieurs hypothèses** : Sauter / Inclure (étapes ③ et ④) se vident quand on change
+  d'hypothèse dans la liste (U4ag, 18 déc).
+- **Patch non commité et branche jetable** : le patch suit la branche. Ne pas faire le commit
+  jetable (`git add -u` l'emporterait) : restaurer seulement les fichiers écrits par le test
+  (`git checkout -- et_si/hypotheses.yaml`…), puis `git checkout main` et `git branch -D`.
 - **Tester un mécanisme rare** (relocalisation, fiche au passé) : placer soi-même la donnée dans
   le cas voulu sur la branche (13 déc : fiche d'événement mise dans la zone quittée par `sed`).
 - Articles de test : `python3 generator/cherche_article_test.py` (lecture seule).
