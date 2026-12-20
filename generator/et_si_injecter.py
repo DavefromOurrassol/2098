@@ -107,6 +107,9 @@ def _relancer_localisation_u3ba(sortie):
 def _injecter_entite(hid, a):
     """U3al : injecte UNE entité adoptée (create_entities_and_instances.py --idea),
     sans lire ni écrire entites_custom/queue.yaml."""
+    if a.plan and getattr(a, "json", False):   # R3
+        print(json.dumps({"ok": True, "ops": []}))
+        return
     if a.plan:
         print(f"{hid} est une entité : pas de liste à l'étape ④ (ni carte, ni zones), rien à sauter.")
         return
@@ -160,12 +163,16 @@ def main():
     ap.add_argument("--plan", action="store_true", help="liste numérotée de l'étape ④, sans IA")   # PATCH_S27_SAUTER
     ap.add_argument("--sauter", default="", help="numéros de l'étape ④ à écarter dès l'injection")
     ap.add_argument("--inclure", default="", help="numéros ⚠ de l'étape ④ à garder")
+    ap.add_argument("--json", action="store_true", help="R3 : avec --plan, liste en JSON pour le GUI")
     a = ap.parse_args()
     hid = a.id.strip()
     if ed.est_entite(hid):   # U3al
         return _injecter_entite(hid, a)
     typ = ed.type_dossier(ed.charger().get(hid))   # U2d : evenement | signal
     nom_queue = "signaux_custom/queue.yaml" if typ == "signal" else "evenements_custom/queue.yaml"
+    if a.plan and typ == "signal" and a.json:   # R3
+        print(json.dumps({"ok": True, "ops": []}))
+        return
     if a.plan and typ == "signal":
         print(f"{hid} est un signal : pas de liste à l'étape ④ (ni carte, ni zones), rien à sauter.")
         return
@@ -174,6 +181,12 @@ def main():
         _, ops = _plan(hid)
         sauter, inclure = _nombres(a.sauter), _nombres(a.inclure)
         ecartees = _ecartees(ops, sauter, inclure)
+        if a.json:   # R3 : liste pour les cases à cocher du GUI
+            print(json.dumps({"ok": True, "ops": [
+                {"n": o["n"], "sc": o["sc"], "texte": o["texte"], "alerte": str(o.get("alerte") or ""),
+                 "deja": str(o.get("alerte") or "").startswith("déjà")} for o in ops]},
+                ensure_ascii=False, default=str))
+            return
         print(f"Liste de l'étape ④ — {hid} (mêmes numéros ; « Sauter » ici retire aussi faits et acteurs "
               "de l'injection)")
         print(f"Sauter [{', '.join(map(str, sorted(sauter))) or '—'}] · Inclure "

@@ -2989,7 +2989,7 @@ def et_si_liste():   # R1 : écran « Et si ? », liste avec statut et étape (l
 
 @app.route("/api/et_si/injecter/<action>", methods=["POST"])
 def et_si_injecter(action):
-    if action not in ("apercu", "injecter", "liste"):   # PATCH_S27_GUI_SAUTER
+    if action not in ("apercu", "injecter", "liste", "plan"):   # PATCH_S27_GUI_SAUTER ; R3 : plan
         return jsonify({"error": f"action inconnue : {action}"}), 404
     cfg = load_config()
     pipeline_dir = Path(cfg.get("pipeline_dir", ""))
@@ -3000,6 +3000,8 @@ def et_si_injecter(action):
     cmd = [sys.executable, "et_si_injecter.py", "--id", hid]
     if action == "liste":
         cmd.append("--plan")
+    elif action == "plan":   # R3 : liste en JSON pour les cases à cocher
+        cmd += ["--plan", "--json"]
     elif action == "apercu":
         cmd.append("--dry-run")
     for cle in ("sauter", "inclure"):   # PATCH_S30_LISTE_SAUTS : aussi pour « Liste »
