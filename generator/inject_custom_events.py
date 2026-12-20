@@ -1411,6 +1411,16 @@ def _norm_ctx_u3s(s):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
 
 
+def _titre_comme_le_site_b9_18(corps):
+    """B9-18 : titre de l'article lu comme sur le site (export_revues.nettoyer_corps) ; "" sinon."""
+    try:
+        from export_revues import nettoyer_corps
+        titre, _ = nettoyer_corps(corps, "")
+        return " ".join(str(titre or "").replace("*", "").split())
+    except (Exception, SystemExit):  # noqa: BLE001 -- le titre est un plus, jamais un blocage
+        return ""
+
+
 def _texte_contexte_article(idea, scenario, max_chars=2800):
     """Bloc du prompt : paragraphe de l'article d'où vient la citation imposée (U3i), avec ses
     voisins. Vide si aucune citation d'au moins 8 mots, ou si elle n'est pas trouvée dans UN
@@ -1447,13 +1457,15 @@ def _texte_contexte_article(idea, scenario, max_chars=2800):
             titre_corps = next((re.sub(r"^#+\s*|^\*\*|\*\*$", "", p.splitlines()[0]).strip()   # U4p
                                 for p in paras if re.match(r"^(#+\s|\*\*.+\*\*$)", p.splitlines()[0])), "")
             titre = str((fm.get("titre") or fm.get("title") if isinstance(fm, dict) else "")
-                        or titre_corps or f.stem)
+                        or _titre_comme_le_site_b9_18("\n\n".join(paras)) or titre_corps   # B9-18
+                        or (str(fm.get("slug") or "").replace("_", " ") if isinstance(fm, dict) else "")
+                        or f.stem)
             passage = "\n\n".join(paras[max(0, i - 1): i + 2]).replace("*", "")
             if len(passage) > max_chars:
                 passage = passage[:max_chars].rsplit(" ", 1)[0] + " […]"
             _DERNIER_ARTICLE_U3S[scenario] = " ".join(paras)   # U3t
             _ARTICLE_INFO_U3AA[scenario] = {"fichier": f.name, "citation": cand}   # U3aa
-            print(f"  [contexte article] {f.name} (paragraphe {i + 1}/{len(paras)})")
+            print(f"  [contexte article] « {titre} » — {f.name} (paragraphe {i + 1}/{len(paras)})")   # B9-18
             return (f"\n## CONTEXTE DE L'ARTICLE D'ORIGINE (« {titre} »)\n{passage}\n"
                     "Ce passage est la SOURCE de l'événement : reprends les acteurs, lieux, chiffres et "
                     "rattachements tels qu'ils y figurent. N'invente AUCUNE réaction d'autorité, aucun débat, "
@@ -1568,7 +1580,7 @@ CONSEQUENCES_ARTICLE_U3AA = "L'article d'origine ne précise pas de conséquence
 _VAULT_NOMS_U3AA = {}   # cache : scénario -> liste de noms normalisés (entourés d'espaces)
 
 _CAP_U3AA = r"[A-ZÀ-ÖØ-Þ][\w'’-]*"
-_LIEN_U3AA = r"(?:\s+(?:de|du|des|la|le|les|et|pour|sur|au|aux|en)\s+|\s+d['’]\s*|\s+l['’]\s*|\s+)"
+_LIEN_U3AA = r"(?:\s+(?:de|du|des|pour|sur|au|aux|en)\s+|\s+d['’]\s*|\s+)"   # B9-10 : ni article ni « et »
 _SEQ_NOMS_U3AA = re.compile(_CAP_U3AA + "(?:" + _LIEN_U3AA + _CAP_U3AA + ")*")
 _DEBUTS_U3AA = {"le", "la", "les", "l", "un", "une", "des", "dans", "en", "ce", "cet", "cette", "ces",
                 "depuis", "aujourd", "pour", "sur", "avec", "mais", "et", "ainsi", "alors", "puis",
@@ -1635,7 +1647,8 @@ def appliquer_fiche_article_u3aa(instance_data, idea, scenario):
     cit = " ".join(str(info.get("citation") or "").split())
     instance_data["note_coherence"] = (
         "Événement tiré de l'article d'origine" + (f" ({info['fichier']})" if info.get("fichier") else "")
-        + (f" : « {cit} »." if cit else ".") + " Textes repris de l'hypothèse, sans ajout."
+        + ((f" : « {cit} »" + ("" if re.search(r"[.!?…]$", cit) else ".")) if cit else ".")   # B9-11
+        + " Textes repris de l'hypothèse, sans ajout."
     )
     try:
         an = int(float(instance_data.get("date")))
