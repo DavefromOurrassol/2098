@@ -1262,8 +1262,10 @@ python3 generator/et_si_statut.py --id <id> --clore      # seulement à l'étape
 python3 generator/et_si_statut.py --id <id> --manuel     # étape ④ sans fichier d'opérations
 python3 generator/et_si_statut.py --id <id> --rouvrir
 ```
-Fichiers d'état (`.clos.json`, `.applique.json`, check-list) : hors commit, comme le reste de
-`generator/state/`. Premiers cas : Genève (`destruction_geneve_2076`, appliquée à la main),
+Fichiers d'état d'une hypothèse réelle (`.clos.json`, `.applique.json`, check-list
+`et_si_<id>_reste_a_faire.md`, et `generator/state/et_si_dossiers.json`, suivi par git) : **à
+commiter**, ils décrivent l'état du monde. Hors commit : `dernier_et_si.json` et les fichiers
+d'une hypothèse d'exemple jamais adoptée (Brésil, Écosse). Premiers cas : Genève (`destruction_geneve_2076`, appliquée à la main),
 Piratage (`piratage_ecrans_greffes_hepatiques_2098`, 0 opération : « Appliquer » n'écrit que la
 check-list et le journal, puis ⑤ et clôture).
 

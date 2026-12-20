@@ -48,5 +48,9 @@ développement **tous poussés** : `65e8b80` (B9 10/11/18), `b05ebf0` (R1 + R1b)
   la fois.
 - Avant un commit : `validate.py`, `git status`, `git add` nommément (jamais `-A`). Hors commit :
   `documentation/need_action/localisation_review.md`, `generator/last_validated.json`,
-  `documentation/Old/*`, fichiers d'état de `generator/state/` (clôtures, journaux d'application).
+  `documentation/Old/*`, `generator/state/dernier_et_si.json`, rapports de `need_action/` et
+  fichiers des hypothèses d'exemple (Brésil). **À commiter** : `generator/state/et_si_dossiers.json`
+  (suivi par git), clôtures `.clos.json`, journaux `.applique.json` et check-lists
+  `et_si_<id>_reste_a_faire.md` d'une hypothèse réelle (état du monde ; fait le 20 déc pour
+  Genève et Piratage).
 - Les marques « rubrique faite » de l'étape ⑤ ne valent que dans ce navigateur.

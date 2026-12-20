@@ -3582,5 +3582,282 @@
    },
    "type": "evenement"
   }
+ },
+ "invasion_bresil_2029": {
+  "simulation": {
+   "date": "2026-12-20T17:31",
+   "version": "v8.25",
+   "empreinte": "eb5ee13201e703e3",
+   "scenarios": [
+    "breakdown",
+    "fortress_world",
+    "new_sustainability",
+    "eco_communalism",
+    "policy_reform",
+    "reference"
+   ],
+   "complet": true,
+   "passe": false,
+   "rapport": "documentation/need_action/et_si_invasion_bresil_2029.md",
+   "entree": {
+    "id": "invasion_bresil_2029",
+    "description": "En 2029, les États-Unis envahissent le Brésil (portée continentale, intensité majeure). Conflit durable, déplacements de population, pression sur l'Amazonie, rupture des échanges régionaux.",
+    "portee": "globale",
+    "date_approximative": 2029,
+    "intensite": "<à choisir>",
+    "persistance": "durable",
+    "scenarios": [
+     "breakdown",
+     "fortress_world",
+     "new_sustainability",
+     "eco_communalism",
+     "policy_reform",
+     "reference"
+    ],
+    "variables_hint": [
+     "geopolitique_conflits",
+     "frontieres_du_systeme",
+     "demographie_mobilite_humaine",
+     "gouvernance_institutions",
+     "climat_environnement_global",
+     "systeme_economique_redistribution"
+    ],
+    "variables_hint_count": 6,
+    "source": "et_si_invasion_bresil_2029",
+    "date_imposee": 2029,
+    "impacts_imposes": {
+     "breakdown": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ],
+     "fortress_world": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ],
+     "new_sustainability": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ],
+     "eco_communalism": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ],
+     "policy_reform": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ],
+     "reference": [
+      {
+       "variable": "geopolitique_conflits",
+       "delta_level": 20,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "frontieres_du_systeme",
+       "delta_level": 12,
+       "duree": 5,
+       "polarite": 1
+      },
+      {
+       "variable": "demographie_mobilite_humaine",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "gouvernance_institutions",
+       "delta_level": 10,
+       "duree": 8,
+       "polarite": 1
+      },
+      {
+       "variable": "climat_environnement_global",
+       "delta_level": 8,
+       "duree": 10,
+       "polarite": 1
+      },
+      {
+       "variable": "systeme_economique_redistribution",
+       "delta_level": 8,
+       "duree": 8,
+       "polarite": 1
+      }
+     ]
+    },
+    "via_matrice_impose": true
+   },
+   "type": "evenement"
+  }
  }
 }

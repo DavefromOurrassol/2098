@@ -668,6 +668,9 @@ Chaîne en production (manuel §3quater).
 - **Terminal sans clés d'API** (« MISTRAL_API_KEY non définie ») : `source ~/.zshrc`.
 - **Trouver un article de test** : `python3 generator/cherche_article_test.py` (lecture seule :
   années seules, incises, Kharg-9 écarté, par scénario).
+- **État des hypothèses** : commiter `generator/state/et_si_dossiers.json`, les `.clos.json`, les
+  `.applique.json` et les check-lists `et_si_<id>_reste_a_faire.md` d'une hypothèse réelle ; pas
+  ceux d'un exemple jamais adopté (Brésil, Écosse) ni `dernier_et_si.json`.
 - **Patchs à gros bloc de données** : embarquer les données avec `json.dumps(…, ensure_ascii=True)`
   (le Python de l'iMac refuse une très longue ligne accentuée : « Non-UTF-8 code starting with
   '\xc3' », 20 déc).
