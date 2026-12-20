@@ -2303,3 +2303,63 @@ simulé disponible), U4ac, U4ah, U4aj, U4ak (passés en A2).
 (type inconnu avant simulation) plutôt que d'un nom changé ; chercher où la valeur est lue avant
 de soupçonner la configuration. Et un test qui n'écrit rien (✨ Proposer sans « Ajouter ») se fait
 sans branche jetable.
+
+## Clos le 20 décembre 2026 — B9 points 10, 11, 18 ; refonte du panneau « Et si ? » (R1 → R5b)
+
+*Séance d'une journée. Documents du 18 déc déjà commités (`96305de`). Commits de développement,
+tous poussés : `65e8b80` (B9 10/11/18), `b05ebf0` (R1 + R1b), R2, `cddad61` (R3), `d7d6d3d` (R4),
+`4ea6b86` (R5a), `9ac4c00` (R5b). `validate.py` : base valide avant les commits (616 entités,
+832 instances, 32 archétypes, 90 instances d'événements, 0 erreur). Patchs livrés en `.py` prêts
+(aperçu par défaut, `--apply`, `.bak_<tag>`, refus d'un second passage).*
+
+**B9, points restants du 13 déc** (`patch_b9_10_11_18.py`, `inject_custom_events.py`) :
+- **10** : faux positif « nom propre absent » (« Genève-Bunker le Projet Mnémosyne ») —
+  `_LIEN_U3AA` ne relie plus deux mots à majuscule par un article (le, la, les, l') ni par « et ».
+- **11** : `note_coherence` « … Mnémosyne. ». » — point final ajouté seulement si la citation ne
+  finit pas déjà par . ! ? ….
+- **18** : titre dans `[contexte article]` — `_titre_comme_le_site_b9_18()` (clé `titre` /
+  `title`, sinon titre du site par `export_revues.nettoyer_corps`, sinon titre du corps, slug,
+  nom de fichier) ; ligne `[contexte article] « titre » — fichier (paragraphe …)`.
+Non vus en réel (aucune injection d'article ce jour) : en A2.
+
+**Refonte du panneau « Et si ? »** (demande du 13 déc). Maquette d'abord (artefact Design
+« Maquette panneau Et si », https://claude.ai/artifact/23aa1TDdVT5nnnDkwyo5ND : écrans Main,
+Signal, Entité, Nouvelle hypothèse, Étape 5). Constat de David : « le Lancer est un peu hors du
+circuit, l'utilisateur doit avoir une expérience fluide ». **Décisions** : le nouvel écran
+remplace complètement l'entrée « Simulateur » (formulaire générique + Lancer) ; Sauter / Inclure
+deviennent des cases à cocher ; lot d'entités par cases dans la liste ; étape ⑤ en liste de
+contrôle dans sa carte (option A).
+- **R1** (`patch_r1_panneau_etsi.py` ; `et_si_statut.py`, `gui/app.py`, `index.html`, `app.js`) :
+  onglet « 🔮 Et si ? » (menu Ajouter au monde), liste groupée (À poursuivre, Fait à la main,
+  Terminées, Rejetées) avec recherche et filtres par type ; `et_si_statut.py --tous`, route
+  `/api/et_si/liste`. **R1b** : chargement trop long (≈ 10 s : `--lister` 5,2 s + `--dossiers`
+  5,0 s) → appels en parallèle, état complet gardé avec la liste (clic immédiat) ; nom lu dans
+  la fiche (plus de « · simulé ») ; largeurs fixes et poignées de redimensionnement (liste et
+  sortie, mémorisées).
+- **R2** : ① Simuler dans sa carte (options payantes selon le type, wild card d'office, signal
+  gratuit), flux `/api/run`, colonne Sortie (Résultat, Journal complet, Arrêter). Vu en réel :
+  Invasion du Brésil, 1 min 24 s.
+- **R3** (`et_si_injecter.py --plan --json`, action `plan` de la route d'injection) : ② ③ ④ dans
+  leurs cartes ; ③ en cases à cocher (⚠ décochées, « déjà appliqué » grisé), « Vérifier la liste »,
+  « Essai à blanc », « Injecter » ; ④ Aperçu puis Appliquer ; un aperçu ouvre le Journal, une
+  action qui écrit relit l'état. Incident : le patch refusé par le Python de l'iMac (« Non-UTF-8
+  code starting with '\xc3' ») — ligne de ≈ 15 700 caractères avec accents ; reconstruit avec
+  `json.dumps(…, ensure_ascii=True)` (règle pour tout patch à gros bloc de données).
+- **R4** (`et_si_statut.py`, route `/api/et_si/clore/<clore|rouvrir|manuel>`) : ⑤ en liste de
+  contrôle (rubriques fait / à faire, barre « N sur M », sans objet masquées, case « Marquer cette
+  rubrique comme faite » mémorisée dans le navigateur, mêmes actions que l'ancien panneau) ;
+  **clôture** `<id>.clos.json` (étape 6, « Rouvrir ») ; ④ sans fichier d'opérations : « Marquer
+  comme appliquée à la main ». Vus en réel : Genève appliquée à la main et close ; Piratage
+  (0 opération) appliqué, ⑤ 3 rubriques, relecture du lore, rubriques cochées, close.
+- **R5a** : volet « Nouvelle hypothèse » au centre (même assistant, `buildAssistantHypothese`
+  réutilisé ; événement `etsi:hypotheses` après Ajouter, lot ou Remplacer → liste relue) ;
+  « ✏️ Modifier » dans l'en-tête ; ④ sans fichier d'opérations : Aperçu et Appliquer masqués ;
+  « Contrôle de la géographie » en deux clics. Vu en réel (volet, Modifier → bloc chargé).
+- **R5b** : lot d'entités par cases dans la liste (bandeau « Adopter et injecter », Tout cocher,
+  Arrêter après l'entité en cours, bilan dans Résultat) ; entrée « Simulateur (ancien panneau) »
+  retirée du menu ; message de suite de la veille ; boutons désactivés du volet grisés. Vu en réel
+  (menu, bandeau) ; lot non lancé (payant).
+
+*Enseignement* : une maquette validée avant le code et un patch par séance-étape ont gardé chaque
+essai court ; la plupart des corrections sont venues de l'usage réel (lenteur, panneau non
+redimensionnable, Genève bloquée à ④), pas des tests sur copie.

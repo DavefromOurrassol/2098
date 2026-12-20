@@ -1,9 +1,10 @@
 # Backlog actif — Ourrassol 2098
 
-*Ce qui reste ouvert, et seulement cela. Mis à jour le 18 décembre 2026 (défauts B9 trouvés le
-13 déc corrigés : **U4w, U4x** (scénarios d'une nouvelle entité, bloc enregistré relu et affiché),
-**U4y → U4ab** (acteurs et slugs dans un signal, contraintes d'article, description d'entité),
-**U4ac → U4ak** (9 petits correctifs) ; restent les points 10, 11 et 18 de B9). Réorganisé le
+*Ce qui reste ouvert, et seulement cela. Mis à jour le 20 décembre 2026 : B9 points 10, 11, 18
+corrigés ; **refonte du panneau « Et si ? » faite** (R1 → R5b : écran « 🔮 Et si ? » qui
+remplace l'ancien panneau, étapes dans leurs cartes, cases à cocher, étape ⑤ en liste de
+contrôle et clôture, volet « Nouvelle hypothèse », lot d'entités par cases). Les défauts du
+13 déc sont tous corrigés. Réorganisé le
 31 octobre 2026 en trois parties : **A. Bugs et vérifications**, **B. Développement (nouvelles
 fonctionnalités)**, **C. Enrichissement de la base**. Règle actée le 31 oct : pas d'enrichissement
 en volume tant que A1 n'était pas fait — **levée le 13 déc (A1 clos)** ; les correctifs « avant
@@ -15,7 +16,7 @@ rangées, à cocher quand le cas se présente).*
 des points dans plusieurs parties, chacun est marqué de son numéro. Les points
 clos sont dans `BACKLOG_ARCHIVE.md` (à uploader seulement pour vérifier si un
 point a déjà été traité). Mode d'emploi : `USER_MANUAL_COMPLET.md` ; dernier état
-de session : `HANDOFF_18_DECEMBRE.md`.*
+de session : `HANDOFF_20_DECEMBRE.md`.*
 
 Légende : 🔴 à faire · 🟡 en cours · 👁 en surveillance (pas de correctif
 préventif, agir si le cas revient) · ⚪ idée sans calendrier.
@@ -181,6 +182,15 @@ le nom de fichier s'affiche, voir B9).
   - **U4ak** : ⚠ « événement rangé dans … non relocalisé » à l'étape ④ et case à l'étape ⑤ ;
   - **U4ae** : refus avant l'appel IA quand l'idée d'entité commence par un nom existant (vu sur
     copie : faux positif possible si une idée commence par un lieu de deux mots déjà entité).
+- **À voir en réel (20 déc)** :
+  - **B9-10, 11, 18** (`inject_custom_events.py`) : à la prochaine injection d'un événement
+    d'article, ligne `[contexte article] « titre » — fichier`, pas de « . ». » dans
+    `note_coherence`, pas de faux « nom propre absent » sur deux noms reliés par « le » ;
+  - **Écran « Et si ? », étape ③** : cases à cocher et injection réelle d'un événement (aucun
+    événement adopté disponible le 20 déc ; vu : la liste, l'aperçu d'adoption, l'aperçu ④) ;
+  - **Lot d'entités** (R5b) : lancement réel (testé avec des réponses simulées seulement) ;
+  - **« Rouvrir »** une hypothèse close ; la liste de contrôle ⑤ d'une hypothèse qui a une carte,
+    des entités nouvelles ou des articles (vue le 20 déc sur 3 rubriques seulement).
 - **Origine de l'écart « enregistré ≠ relu »** (13 déc) non prouvée : dans le code, « Ajouter »
   écrit la zone de texte telle quelle ; cause la plus probable, un second clic sur ✨ Proposer qui
   remplaçait le bloc corrigé sans prévenir. Depuis U4x : second clic à confirmer, relecture comparée
@@ -300,7 +310,7 @@ Le simulateur est terminé (manuel §3quinquies) ; ses tests réels (A1) sont cl
   ans ? »), par l'IA ou des lecteurs aux profils variés. Inspiration : la série
   *Ces guerres qui nous attendent* (travaux de la Red Team Défense).
 
-## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 18 déc)
+## 🟡 B9. Unification — « et si ? » porte unique (U2-U4, 2 nov - 20 déc)
 
 *Principe : tout élément (événement, signal, entité) naît comme **hypothèse** dans
 `et_si/hypotheses.yaml`, puis ①simuler → ②décider → ③injecter → ④appliquer →
@@ -400,35 +410,30 @@ entités éprouvées le 14 nov (3 entités injectées, 2 par le lot).
   Sauter / Inclure vidés au changement d'hypothèse, partition à une partie convertie, événement
   non relocalisé signalé.
 
+**20 déc — B9 10/11/18 et refonte du panneau** (détail dans l'archive) : nom propre absent,
+`note_coherence`, titre dans `[contexte article]` ; écran « 🔮 Et si ? » (R1 → R5b), ancien
+panneau retiré du menu, Genève appliquée à la main et close.
+
 **Ordre décidé (David, 7 nov)** : 1. éprouver les chemins (**fait**, A1 clos le 13 déc) ;
 2. **entités** dans « et si ? » (**fait**) ; 3. **modes automatiques + wild cards** (**fait**) ;
-4. **étape 5 : fermer** les accès directs (**fait**, Outils directs retirés le 22 nov). Reste :
-3 petits défauts du 13 déc et les chantiers ci-dessous.
+4. **étape 5 : fermer** les accès directs (**fait**, Outils directs retirés le 22 nov). Les
+défauts du 13 déc et la refonte du panneau sont faits (20 déc). Restent les chantiers ci-dessous.
 
-### 🔴 Défauts restants des tests du 13 décembre
+### ✅ Refonte du panneau « Et si ? » — faite le 20 décembre (R1 → R5b)
 
-*Points 1 à 9 et 12 à 17 corrigés le 18 déc (U4w → U4ak, voir plus haut). Restent trois points,
-dans des scripts pas encore identifiés (chercher d'abord avec `grep -rln` le message ou la clé) :*
-10. **Faux positif « nom propre absent »** : « Genève-Bunker le Projet Mnémosyne » (deux noms
-    réels fusionnés à cause de « le ») ; couper les suites de majuscules sur les articles
-    (chercher `nom propre absent`).
-11. **`note_coherence`** : « … Mnémosyne. ». » (point doublé autour du guillemet) (chercher
-    `note_coherence`).
-18. **Titre de l'article dans `[contexte article]`** : aucun article n'a de clé `titre` ni, le
-    plus souvent, de `# …` ; c'est le nom de fichier qui s'affiche. Lire le titre là où il est
-    (premier paragraphe en gras, bloc de métadonnées) ou laisser le nom de fichier (chercher
-    `contexte article` ; absent de `simuler_et_si.py`, `appliquer_et_si.py`,
-    `hypothese_depuis_texte.py`, `et_si_*.py`, `app.py`, `app.js`).
-
-### 🔴 Refonte du panneau « Et si ? » (demande de David, 13 déc) — chantier lourd
-
-Rendre le panneau **synthétique** : un seul endroit où agir, n'afficher que les étapes et
-boutons utiles au type (événement, signal, entité). Constats du 13 déc : bouton « Lancer » actif
-pour une entité alors que l'étape ② est déjà accessible ; rapport ① caché dans le panneau de
-droite ; va-et-vient onglet Articles ↔ « Et si ? » ; message « simulation sans passe exhaustive »
-répété (options payantes d'un signal et Sauter / Inclure hérités : corrigés le 18 déc, U4ai,
-U4ag). Commencer par une maquette (une étape = une carte, état et prochaine action en tête) à
-valider avant tout code.
+Écran « 🔮 Et si ? » (manuel §3quinquies) : liste groupée, une carte par étape, cases à cocher à
+③, liste de contrôle et clôture à ⑤, volet « Nouvelle hypothèse », lot d'entités par cases ;
+l'entrée « Simulateur (ancien panneau) » a quitté le menu. Restes :
+- 🔴 **Code mort de l'ancien panneau** dans `gui/static/app.js` : panneau « Parcours »
+  (`rendreMain`…, ancien lot 📦, panneau Décider), `_etsiAncienPanneau()`, wiring `#etsi-ancien`.
+  Garder `buildAssistantHypothese()` (le volet l'utilise) et l'entrée `simuler_et_si` de
+  `scripts_config.json` (lancée par `/api/run`). Patch de retrait après quelques jours d'usage.
+- ⚪ **Hypothèses d'événement à ④ sans opérations** (simulées sans Lecture IA ni Passe) :
+  « Appliquer » n'écrit que la check-list et le journal (Piratage, 20 déc). « Premier
+  dispensaire du Réseau de Médecine Régénérative Universelle » est aussi à ④ (aperçu à lire).
+  Appliquer puis clore au fil de l'eau.
+- ⚪ Les marques « rubrique faite » de l'étape ⑤ ne valent que dans le navigateur où elles ont
+  été cochées (`localStorage`) ; les passer côté serveur (`<id>.main.json`) si besoin.
 
 À faire — **chantiers lourds, un par séance** :
 - ⚪ **Adopter + injecter en bloc pour événements et signaux** : exige une simulation avant
@@ -590,6 +595,7 @@ Chaîne en production (manuel §3quater).
   17 à 28 fiches par scénario ont une relation à sens unique, surtout vers `dr_ananya_rao_<sc>`,
   `territoire_autonome_de_karachi_biosyn_<sc>` et `gouvernance_ia_de_l_archipel_petrolier_<sc>`.
   La routine « Relations & lore » étape 2 les complète (vérifier d'abord qu'elles sont voulues).
+  Relecture du lore du 20 déc (new_sustainability) : 22 relations à sens unique, 0 erreur de règle.
 - **« 30 % » inventé dans le registre** (`generator/registre_evenements.md`, constaté le 22 nov en
   remontant l'origine d'une paraphrase de signal) : chiffre absent de la source ; à corriger à la
   main.
@@ -636,9 +642,11 @@ Chaîne en production (manuel §3quater).
 - **Sorties à transmettre à Claude** : `> ~/Documents/Ourrassol_sorties/<nom>.txt 2>&1`,
   puis glisser le fichier ; commandes lancées depuis la racine du vault (pas de `cd`).
 - **git 2.17** : `git checkout -b` / `git checkout main` (pas `git switch`).
-- **Simulateur, étape ③** : les numéros de Sauter / Inclure sont ceux de l'étape ④,
-  PAS ceux de la liste d'application du rapport ① (numérotée autrement). Contrôler
-  avec « Liste de l'étape ④ » (champs remplis, sans IA) avant « Injecter ».
+- **Écran « Et si ? », étape ③** : décocher / cocher les opérations dans la carte, puis
+  « Vérifier la liste (sans IA) » avant « Injecter ». En terminal seulement, `--sauter` /
+  `--inclure` prennent les numéros de l'étape ④, PAS ceux de la liste d'application du rapport ①.
+- **Écran « Et si ? », étape ⑤** : cocher les rubriques faites, puis « Clore l'hypothèse » ;
+  hypothèse sans fichier d'opérations : « Marquer comme appliquée à la main » à l'étape ④.
 - **Pousser** : `git push origin main` (les branches jetables restent locales).
 - **Modèles** : toujours une version explicite dans `TASK_TIER_DEFAULTS` (jamais `-latest`) ;
   de temps en temps, lister les modèles du compte (`c.models.list()`, gratuit).
@@ -660,7 +668,9 @@ Chaîne en production (manuel §3quater).
 - **Terminal sans clés d'API** (« MISTRAL_API_KEY non définie ») : `source ~/.zshrc`.
 - **Trouver un article de test** : `python3 generator/cherche_article_test.py` (lecture seule :
   années seules, incises, Kharg-9 écarté, par scénario).
-- **Simulateur, entre deux hypothèses** : Sauter / Inclure se vident seuls depuis U4ag (18 déc).
+- **Patchs à gros bloc de données** : embarquer les données avec `json.dumps(…, ensure_ascii=True)`
+  (le Python de l'iMac refuse une très longue ligne accentuée : « Non-UTF-8 code starting with
+  '\xc3' », 20 déc).
 - **Après « Ajouter »** : relire le cadre vert « Bloc enregistré dans hypotheses.yaml » (U4x) ;
   un second clic sur ✨ Proposer demande confirmation (il remplacerait le bloc corrigé).
 - **Tester ✨ Proposer sans rien écrire** : pas besoin de branche jetable tant qu'on ne clique pas

@@ -9,7 +9,11 @@ accès directs fermés, U3aa → U3bf ; **wild cards** et force par scénario, U
 **contrôles de ✨ Proposer** et **Outils directs retirés**, U4i → U4t ; tests réels de A1
 terminés, **instance imbriquée récupérée** U4u, **entité limitée à un scénario** U4v ;
 18 déc : **scénarios d'une nouvelle entité** U4w, **bloc enregistré relu et affiché** U4x,
-contrôles des signaux et des textes U4y → U4ab, petits correctifs U4ac → U4ak).
+contrôles des signaux et des textes U4y → U4ab, petits correctifs U4ac → U4ak ; 20 déc :
+**écran « 🔮 Et si ? »** qui remplace l'ancien panneau du simulateur, R1 → R5b — liste,
+étapes dans leurs cartes, cases à cocher au lieu des numéros Sauter / Inclure, étape ⑤ en
+liste de contrôle, clôture, volet « Nouvelle hypothèse », lot d'entités par cases ; et B9
+points 10, 11, 18).
 Le récit des sessions (bugs trouvés, itérations, tests, versions successives) est
 dans `USER_MANUAL_HISTORIQUE.md` ; les chantiers ouverts dans `BACKLOG_ACTIF.md`.
 Les numéros de section (§2octies, §3quinquies…) sont stables : backlog et
@@ -1167,8 +1171,9 @@ sur 31 ont un flux ; résumés RSS parfois très courts (articles réservés aux
 
 Tester l'effet d'un élément perturbateur (événement, bascule) sur le lore **avant**
 de l'injecter, puis l'injecter et appliquer ses conséquences au vault. Tout se fait
-dans le GUI : **Entités & événements — Création → « 🔮 Simulateur « et si ? » »**,
-panneau **🧭 Parcours de l'hypothèse**.
+dans le GUI : menu **Ajouter au monde → « 🔮 Et si ? »** (écran décrit plus bas ; depuis le
+20 déc. 2026 il remplace l'ancien panneau « 🧭 Parcours de l'hypothèse » du simulateur, qui a
+quitté le menu).
 
 **Les cinq étapes** : ① **Tester** (simulation, lecture IA, carte, passe exhaustive)
 → ② **Décider** (adopter ou rejeter) → ③ **Injecter** l'événement tel qu'il a été
@@ -1193,42 +1198,92 @@ adopter** : `occupation_bresil_2029` (nouvelle zone + sous-zones),
    avec « Lecture IA » et « Passe exhaustive » (≈ 0,10-0,15 $ par scénario). Lire le
    rapport (lien Obsidian), surtout la carte et les **obligatoires**.
 3. **② Adopter** (portée, intensité ; Aperçu d'abord) ou Rejeter.
-4. **③ Injecter** : « Liste de l'étape ④ » (sans IA) → mettre dans **Sauter** les
-   propositions à écarter (et dans **Inclure** les ⚠ à garder) → **relancer « Liste »
-   avec les champs remplis** pour contrôler (✓ / –, numéros absents, ce qui sera
-   retiré de l'entrée) → « Simuler l'injection » si besoin → « Injecter ». Les
-   numéros sont ceux de l'étape ④, **pas** ceux de la liste d'application du rapport
-   ① (numérotée autrement). Les propositions écartées ne sont pas
-   données comme faits à l'IA de l'injection.
-5. **Commit git**, puis **④** Aperçu (le champ Sauter reprend les choix de l'étape
-   ③) → Appliquer.
-6. **⑤** : rubriques dans l'ordre ; commit à la fin.
+4. **③ Injecter** : la carte ③ affiche la liste de l'étape ④ en **cases à cocher**
+   (cochée = appliquée ; les ⚠ décochées par défaut ; « déjà appliqué » grisé) : décocher
+   les propositions à écarter, cocher les ⚠ à garder → « Vérifier la liste (sans IA) » →
+   « Essai à blanc » si besoin → « Injecter ». Les propositions décochées ne sont pas
+   données comme faits à l'IA de l'injection. (En terminal, `--sauter` / `--inclure`
+   prennent les numéros de l'étape ④, **pas** ceux de la liste d'application du rapport ①.)
+5. **Commit git**, puis **④** « Aperçu de l'application » (reprend les cases de l'étape
+   ③) → « Appliquer ». Hypothèse sans fichier d'opérations (simulation antérieure à
+   v8.19, ex. Genève) : faire les changements à la main, puis « Marquer comme appliquée à
+   la main ».
+6. **⑤** : liste de contrôle, rubriques dans l'ordre ; « Clore l'hypothèse » ; commit à la fin.
 
-### Panneau « 🧭 Parcours de l'hypothèse »
-Agit sur l'hypothèse choisie dans la liste. Statut et frise des cinq étapes (vert =
-fait, bleu = en cours, gris = à venir) ; une carte par étape avec son aide « ⓘ » ;
-« ⛶ Agrandir » (Échap) ; poignée violette entre formulaire et sortie (largeur
-mémorisée, double-clic : 340 px). Pendant un appel : « ⏳ … en cours, N s — ne pas
-recliquer » ; résultat en bas du panneau, indications de terminal traduites en noms
-de boutons. Routes `/api/et_si/statut`, `/decider/…`, `/injecter/…`, `/appliquer/…`,
-`/main/…`. `et_si_statut.py --id <id> [--json]` donne l'étape en cours.
+### Écran « 🔮 Et si ? » (refonte du 20 déc. 2026, R1 → R5b)
+Trois colonnes, largeurs réglables par les poignées (mémorisées) :
+- **Liste** (à gauche) : « ＋ Nouvelle hypothèse », recherche (nom, id, scénario), filtres Tous ·
+  Événements · Signaux · Entités ; groupes repliables **À poursuivre**, **Fait à la main**
+  (étape ⑤ en cours), **Terminées**, **Rejetées**. Chaque ligne : nom (⚡ pour une wild card),
+  type, date, scénarios, étape en cours (« ② Décider — à faire »), nombre d'alertes ⚠.
+  « ↻ Actualiser » relit tout (≈ 5 s : `et_si_statut.py --tous`, route `/api/et_si/liste`) ;
+  l'état complet de chaque hypothèse est gardé avec la liste, le clic est immédiat.
+- **Centre** : en-tête (type, mode, catégorie, date, scénarios, statut, description, « ✏️
+  Modifier »), alertes, frise des étapes (✓ fait, en cours, à venir), puis **une carte par
+  étape** : les étapes faites en résumé (date, rapport ↗, « Annuler la décision » / « Annuler le
+  rejet », « Refaire la simulation »), l'étape en cours avec ses boutons, les suivantes en gris.
+  Un **signal** a 3 étapes (Simuler, Décider, Injecter), une **entité** aussi (Vérifier,
+  Décider, Injecter), un **événement** 5.
+- **Sortie** (à droite) : onglets « Résultat » (bilan court : ✓ / ✗, durée, lignes « À voir »)
+  et « Journal complet » (sortie brute ; s'ouvre seul après un aperçu) ; « ■ Arrêter » pendant
+  une simulation. Une action en cours grise tous les boutons (« ne pas recliquer »).
 
-- **① Tester** — formulaire du simulateur (onglet **Simuler une hypothèse**) :
-  Scénario (vide = tous ceux de l'hypothèse ; à choisir **avant** l'hypothèse),
-  Hypothèse (« nom (date) · statut », « ⚠ invalide » si mal remplie), Effet mesuré en
-  (2098), **Lecture IA** (≈ 1-2 centimes par scénario, cache), **Passe exhaustive**
-  (≈ 0,05-0,11 $ par scénario, à cocher avec la lecture IA), **Nouveau tirage**
-  (`--refaire`, relance aussi la passe), Récit IA (avancé). Fichiers :
-  `et_si/hypotheses.yaml ↗` (VS Code), « Rapport du dernier lancement ↗ » (Obsidian).
-- **② Décider** — Portée, Intensité, Aperçu de l'adoption, Adopter, Rejeter (motif),
-  Annuler la décision, Voir les dossiers.
-- **③ Injecter** — « Liste de l'étape ④ » (tient compte des champs, sans IA), champs
-  **Sauter** / **Inclure (⚠)**,
-  « Simuler l'injection » (appels IA réels, rien écrit), « Injecter » (une à
-  plusieurs minutes ; cette hypothèse seulement, son entrée quitte ensuite la file).
-- **④ Appliquer** — champs Sauter / Inclure, « Aperçu de l'application »,
-  « Appliquer », « Générer la check-list », lien vers la check-list.
-- **⑤ À la main** — rubriques ci-dessous.
+Les cartes, dans l'ordre :
+- **① Tester / Simuler** : options payantes pour un événement (Lecture IA, Passe exhaustive,
+  Nouveau tirage si déjà simulée ; coûts affichés) ; d'office pour une wild card ; aucune pour
+  un signal (simulation gratuite). « Simuler » (second clic si payant) lance
+  `simuler_et_si.py` en flux (`/api/run`).
+- **② Décider** : portée et intensité (intensité obligatoire pour un événement), « Aperçu de
+  l'adoption », « Adopter » ; motif + « Rejeter ».
+- **③ Injecter** : pour un événement, la liste de l'étape ④ en **cases à cocher** (route
+  `/api/et_si/injecter/plan`, `et_si_injecter.py --plan --json`) ; « Vérifier la liste (sans
+  IA) », « Essai à blanc » et « Injecter » (payants, second clic). Les cases remplacent les
+  champs Sauter / Inclure (convertis en numéros à l'envoi).
+- **④ Appliquer** : « Aperçu de l'application » puis « Appliquer » (second clic ; commit git
+  avant). **Sans fichier d'opérations** (simulation antérieure à v8.19) : ces deux boutons sont
+  masqués, la carte propose **« Marquer comme appliquée à la main »** (second clic) : l'hypothèse
+  est close sans étape ⑤ (voir « Clôture »).
+- **⑤ À la main** : **liste de contrôle** (option A de la maquette) : barre « N sur M faites »,
+  une rubrique dépliable par sujet (🗺️ Carte, ⏳ Fiches au passé, 🧩 Nouvelles entités, ✏️ Phrases
+  à corriger, 📰 Articles à relire, 📜 Règle de lore, 🏁 Pour finir), état « fait / à faire »,
+  rubriques sans objet masquées (listées en une ligne). Chaque rubrique garde les actions de
+  l'ancien panneau (voir « Étape ⑤ ») ; une case **« Marquer cette rubrique comme faite »** sert
+  pour ce qui ne se détecte pas tout seul (Règle, Pour finir, carte à faire à la main) : elle
+  est mémorisée **dans ce navigateur seulement** (`localStorage`). « Contrôle de la géographie »
+  et « Résumé » demandent un second clic (appels IA). En bas : **« Clore l'hypothèse »** (second
+  clic, prévient s'il reste des rubriques à faire) et lien vers la check-list ↗.
+
+**Clôture** (R4) : fichier `generator/state/et_si_application/<id>.clos.json` (`date`,
+`manuel`). Une hypothèse d'événement close passe à l'étape 6 (« Terminées ») ; « Rouvrir » (sous
+« ✓ Parcours terminé ») retire le fichier. Route `/api/et_si/clore/<clore|rouvrir|manuel>` ;
+en terminal :
+```bash
+python3 generator/et_si_statut.py --id <id> --clore      # seulement à l'étape ⑤
+python3 generator/et_si_statut.py --id <id> --manuel     # étape ④ sans fichier d'opérations
+python3 generator/et_si_statut.py --id <id> --rouvrir
+```
+Fichiers d'état (`.clos.json`, `.applique.json`, check-list) : hors commit, comme le reste de
+`generator/state/`. Premiers cas : Genève (`destruction_geneve_2076`, appliquée à la main),
+Piratage (`piratage_ecrans_greffes_hepatiques_2098`, 0 opération : « Appliquer » n'écrit que la
+check-list et le journal, puis ⑤ et clôture).
+
+**Volet « Nouvelle hypothèse »** (R5a) : « ＋ Nouvelle hypothèse » ouvre au centre le même
+assistant que l'ancien onglet (✨ Proposer, type, ⚡ wild card, 💡 suggestions et lot, ⚡ wild
+cards, ✏️ Modifier, Vérifier, Ajouter, Remplacer ; voir « Onglet Nouvelle hypothèse ») ;
+« ← Retour » revient à l'hypothèse choisie, le brouillon reste. Après un ajout, un lot ou un
+remplacement, la liste se relit seule. **« ✏️ Modifier »** de l'en-tête ouvre le volet avec le
+bloc de l'hypothèse déjà chargé (puis Vérifier, Remplacer).
+
+**Lot d'entités** (R5b) : une **case** devant chaque entité « vérifié » ou « adopté, en attente
+d'injection » dans la liste ; un bandeau « 📦 N entité(s) cochée(s) » → **« Adopter et
+injecter »** (second clic), « Tout cocher », « Tout décocher ». Les entités passent l'une après
+l'autre (adoption si besoin, puis injection réelle, ≈ 6-8 min chacune ; mêmes routes que l'ancien
+lot) ; « Arrêter après l'entité en cours » ; bilan dans « Résultat », détail dans « Journal
+complet » ; une entité qui échoue n'arrête pas les suivantes.
+
+Routes : `/api/et_si/liste`, `/statut`, `/decider/…`, `/injecter/<liste|apercu|injecter|plan>`,
+`/appliquer/…`, `/main/…`, `/clore/…` ; `et_si_statut.py --id <id> [--json]` donne l'étape
+(1 tester · 2 décider · 3 injecter · 4 appliquer · 5 à la main · 6 terminé).
 
 ### Types d'hypothèse, entrées et réglages (unification, nov. 2026)
 « Et si ? » est la **porte unique** (depuis le 14 nov. 2026) : veille 🔭, Articles, idées
@@ -1309,8 +1364,8 @@ files d'injection.
 - **Supprimer** des hypothèses d'entité **non injectées** (U3ax) : 
   `python3 generator/et_si_supprimer.py --id <id> [--apply]` (dry-run par défaut ; refuse une
   entité injectée).
-- **📦 Traiter plusieurs entités d'un coup** (U3bb, route `/api/et_si/lot/lister`) : coche des
-  entités vérifiées, adopte puis injecte une par une ; les ⚠ sans gravité sont masqués (U3bc).
+- **Plusieurs entités d'un coup** : cases dans la liste de l'écran « Et si ? » et « Adopter et
+  injecter » (R5b, voir plus haut) ; les ⚠ sans gravité sont masqués (U3bc).
 - **Suggestions** (U3aq, U3ar, U3as, U3ay) : « 💡 Suggestions à partir des lacunes » propose
   des événements ou des entités (un appel IA, n'écrit rien ; chaque idée porte une année ou
   une `annee_debut`). « Traiter les N en lot » enchaîne Proposer puis Ajouter pour les idées
@@ -1326,9 +1381,8 @@ files d'injection.
   dit, l'IA complète le bloc ; la **description reprend le texte saisi** (U4ab, 18 déc) et le
   scénario de l'article est imposé (U4w). Si le texte commence par le nom exact d'une entité
   existante, il est refusé **avant** l'appel IA (U4ae).
-- **Description de l'hypothèse** (U3at → U3av, route `/api/et_si/fiche`) : sous la liste
-  « Hypothèse » du mode Simuler, un encadré lit directement `hypotheses.yaml` (nom, type, date,
-  catégorie, scénarios, rôle, état, description).
+- **Description de l'hypothèse** : dans l'en-tête du centre de l'écran « Et si ? » (nom, type,
+  date, catégorie, scénarios, rôle, état, description, lus par `et_si_statut.py`).
 
 #### Deux clics au lieu de `confirm()`
 Le navigateur de David bloque les fenêtres `confirm()` : le bouton ne faisait rien, sans
@@ -1462,9 +1516,10 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
 5. **À l'injection (étape ③)**, `inject_custom_events.py` retrouve la citation (≥ 8 mots)
    dans `articles/<scénario>/*.md` (un seul article doit la contenir) et donne à l'IA le
    **passage de l'article** : paragraphe de la citation, précédent et suivant, 2 800
-   caractères au plus (U3s ; terminal de Flask : ligne `[contexte article] <fichier>
-   (paragraphe n/N)` ; titre lu dans le premier titre du corps avant le nom de fichier, lignes
-   `---` ignorées, U4p). Consignes ajoutées quand ce passage est fourni : description
+   caractères au plus (U3s ; terminal de Flask : ligne `[contexte article] « <titre> » —
+   <fichier> (paragraphe n/N)` ; titre comme sur le site depuis B9-18 (20 déc.) : clé `titre` /
+   `title` de l'en-tête, sinon titre du site (`export_revues.nettoyer_corps`), sinon titre du
+   corps, sinon slug, sinon nom de fichier ; lignes `---` ignorées, U4p). Consignes ajoutées quand ce passage est fourni : description
    sobre sur l'événement choisi seul, à sa date (U3t, U3y) ; ni scène, ni dialogue, ni
    paroles prêtées à un personnage hors passage, ni date plus précise, ni chiffre, lieu,
    acteur ou sigle absent du passage ; jamais le nom d'un scénario dans la description ou
@@ -1481,9 +1536,13 @@ postérieur à sa date** (sinon on place à volonté l'événement que raconte l
 6. **Fiche injectée** (`event_instances/<id>_<scénario>.md`, depuis U3aa-U3ac, 14 nov.) : la
    fiche **reprend la description de l'hypothèse** (tirée de l'article) : `realisation` et
    `description_complete` ne sont plus inventées par l'IA ; `consequences` est une formule
-   fixe ; `note_coherence` renvoie à l'article avec la citation ; `date_label` est l'année
+   fixe ; `note_coherence` renvoie à l'article avec la citation (point final ajouté seulement
+   si la citation n'en a pas déjà un, B9-11) ; `date_label` est l'année
    seule sauf mois ou saison présents dans l'article. Un contrôle ⚠ (sans IA) signale les noms
-   propres et sigles absents de l'article et du vault. Les titres (`nom`, `evenement_cle`) qui
+   propres et sigles absents de l'article et du vault (depuis B9-10, deux noms à majuscule ne
+   sont reliés que par une préposition — de, du, des, d', pour, sur, au, aux, en — ou un espace,
+   plus par un article — le, la, les, l' — ni par « et » : « Genève-Bunker le Projet Mnémosyne »
+   n'est plus un seul nom). Les titres (`nom`, `evenement_cle`) qui
    s'écartent de la description sont reformulés (U3ab) ; le fait `[ARTICLE]` n'est plus
    contrôlé (U3ac). Une relecture systématique n'est plus nécessaire ; rester attentif au
    ⚠ affiché, à `localisation` (`extract_localisation.py` s'est trompé une fois sur un
@@ -1497,7 +1556,8 @@ n'apparaît qu'après « Appliquer » (U3ag). La note de cohérence d'une fiche 
 texte brut dans le corps depuis U3l (avant, version YAML avec guillemets).
 
 ### Onglet « Nouvelle hypothèse » — `hypothese_depuis_texte.py` 🔁 🧩
-On écrit l'idée librement ; **✨ Proposer** (un appel IA) remplit un bloc YAML
+Depuis le 20 déc., c'est le **volet « Nouvelle hypothèse »** de l'écran « Et si ? » (même
+assistant). On écrit l'idée librement ; **✨ Proposer** (un appel IA) remplit un bloc YAML
 complet (2 à 8 impacts, contraintes fidèles à l'idée, jamais de géographie) avec ⚠
 et justification ; **Vérifier** (sans IA) ; **Ajouter à hypotheses.yaml** (seul
 chemin d'écriture, `.bak_ajout`, commentaires conservés). Refus : id pris, même nom ou
@@ -1536,8 +1596,8 @@ Option `--wild-card` (case « ⚡ wild card » du panneau) : voir « Wild cards 
 - **acteurs propres à un monde** : wild card (U4l) et signal (U4y) ;
 - **entité** : scénarios fixés (U4w), U4s et U4z contrôlés dès ✨ Proposer (U4ab).
 
-**✏️ Modifier une hypothèse existante** (U4h, 21 nov.) : ligne au-dessus du bloc, liste des
-hypothèses + **« Charger »** : le bloc arrive tel qu'écrit dans le fichier (commentaires
+**✏️ Modifier une hypothèse existante** (U4h, 21 nov. ; depuis R5a, aussi par « ✏️ Modifier »
+dans l'en-tête de l'hypothèse) : ligne au-dessus du bloc, liste des hypothèses + **« Charger »** : le bloc arrive tel qu'écrit dans le fichier (commentaires
 internes compris), avec son statut ; « Ajouter » est verrouillé. Corriger, **Vérifier**, puis
 **« Remplacer dans hypotheses.yaml »** (deux clics) : le bloc est réécrit **à sa place**
 (ordre et commentaires du fichier conservés, `.bak_remplacer`, relecture complète, retour
@@ -1728,7 +1788,8 @@ python3 generator/et_si_injecter.py --id <id> --sauter 3,4,9 [--inclure 7]
   ou – (écartée, ⚠ écartés par défaut compris), « ⚠ numéro(s) absent(s) de cette
   liste », et « Retiré de l'entrée à l'injection » (faits imposés, acteurs ; coupés à 100
   caractères avec « … », U4af) si l'entrée est dans la file. Le contrôle gratuit à faire avant « Injecter ».
-- **Sauter / Inclure** : mêmes numéros qu'à l'étape ④. Les faits imposés et les
+- **Sauter / Inclure** : mêmes numéros qu'à l'étape ④ (dans l'écran « Et si ? », des cases à
+  cocher les remplacent, R3). Les faits imposés et les
   acteurs des opérations écartées (trajectoires, disparitions, zones sautées, et les ⚠
   sauf `--inclure`) sont retirés de l'entrée passée à l'injection. À l'injection
   réelle, les choix sont gardés dans `generator/state/et_si_application/<id>.sauter.json`
@@ -1749,8 +1810,8 @@ python3 generator/appliquer_et_si.py --id <id>                        # aperçu,
 python3 generator/appliquer_et_si.py --id <id> --sauter 3,7 --apply
 python3 generator/appliquer_et_si.py --id <id> --reste-a-faire        # check-list seule
 ```
-Refus : fichier d'opérations absent (simulation antérieure à v8.19), simulation
-partielle, statut autre que « injecté », simulation changée depuis l'adoption ; en mode
+Refus : fichier d'opérations absent (simulation antérieure à v8.19 ; dans l'écran,
+« Marquer comme appliquée à la main » à la place), simulation partielle, statut autre que « injecté », simulation changée depuis l'adoption ; en mode
 rupture, une fiche injectée sans `mode: rupture`.
 
 **Opérations numérotées** (✓ retenue, – sautée, · déjà appliqué) :
@@ -1803,7 +1864,8 @@ entité qui vient de disparaître, **l'aperçu « au passé » de sa fiche**
 ### Étape ⑤ — `et_si_main.py` 🔁 🧩
 Suivi dans `generator/state/et_si_application/<id>.main.json`. Rien n'est écrit sans
 le bouton d'écriture (ou `--apply`). Ne s'ouvre que pour une hypothèse passée par la
-phase 4.
+phase 4. Dans l'écran « Et si ? », ces rubriques forment la **liste de contrôle** de la carte
+⑤ (état fait / à faire, case « Marquer cette rubrique comme faite », « Clore l'hypothèse »).
 ```bash
 python3 generator/et_si_main.py --id X --json
 python3 generator/et_si_main.py --id X --entites '[{"cle": "breakdown:1", "category": "organisation"}]' [--apply]
@@ -1824,7 +1886,7 @@ python3 generator/et_si_main.py --id X --lancer audit|resume|geo --scenario sc
 ⚠ Dans le terminal, un bloc `<<'EOF' … EOF` se colle **en entier** ; s'il reste
 ouvert, taper `EOF` seul sur une ligne puis Entrée (le script refuse un texte vide).
 
-Rubriques du panneau, dans l'ordre :
+Rubriques, dans l'ordre :
 - **🗺️ Carte** — sous-zone à plusieurs pays qui a perdu le pays : « La laisser ainsi »,
   « Aperçu : la déplacer sous <cible> » / « La déplacer » (ses autres pays la suivent),
   « Tracer une portion ↗ » ; zone vidée : « La garder (vestige, exil) » ou « La
@@ -2248,8 +2310,9 @@ Le panneau gauche est organisé en sections (génération, entités — créatio
 nettoyage, Relations & lore, géographie — construction / diagnostic, validation,
 simulateur…). Chaque entrée décrit ses options ; le formulaire se construit seul.
 
-**Menu (U3ap, 14 nov. ; U4k, 22 nov.)** : groupes ① **Ajouter au monde** (« Simulateur « et
-si ? » ») · ② **Sources** (Veille 🔭 et les 6 outils monde réel) · … · ④ **Entretien** (replié ;
+**Menu (U3ap, 14 nov. ; U4k, 22 nov. ; R5b, 20 déc.)** : groupes ① **Ajouter au monde**
+(« 🔮 Et si ? » seul : l'entrée « Simulateur (ancien panneau) » a quitté le menu ; le script
+`simuler_et_si` reste dans `scripts_config.json`, l'écran le lance par `/api/run`) · ② **Sources** (Veille 🔭 et les 6 outils monde réel) · … · ④ **Entretien** (replié ;
 contient « Traiter la file des entités (fantômes) » après « Extraire les slugs fantômes »). Le
 groupe « Outils directs » n'existe plus : « Injecter des événements » et « Injecter des signaux
 faibles » ont quitté le menu (scripts toujours lancés par « et si ? » ou en terminal).
